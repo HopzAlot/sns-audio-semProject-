@@ -1,8 +1,6 @@
 data/
-*.mat
+tmp/
+*.asv
 __pycache__/
 .venv/
 *.pyc
-.ipynb_checkpoints/
-*.asv
-.DS_Store
