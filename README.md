@@ -14,7 +14,7 @@ rehan/     Python: CNN (sns_cnn/, train.py, evaluate.py, classify.py, make_synth
 models/    trained checkpoints (cnn_model.pt, cnn_model_channel.pt)
 results/   figures and tables, one subfolder per person
 demo/ report/ md-files/
-data/      NOT in git: shared Google Drive folder (clips + features/*.mat)
+data/      NOT in git: shared OneDrive folder, link in the group WhatsApp chat (clips + features/*.mat)
 ```
 
 ## How to run
@@ -38,7 +38,7 @@ pip install -r rehan/requirements.txt    # CPU torch is enough
 (If the pinned `torch` fails to install, use `pip install torch --index-url https://download.pytorch.org/whl/cpu` first.)
 
 ### 3. Data
-Download `data/` from the shared Google Drive folder into the repo root so that `data/features/{train,val,test}.mat` exist. Feature file format: see overview section 4.2.
+Download `data/` from the shared OneDrive folder (the link was shared in the group's WhatsApp chat) into the repo root so that `data/features/{train,val,test}.mat` exist. Feature file format: see overview section 4.2.
 No real data yet? Make throwaway synthetic features:
 ```bash
 python rehan/make_synthetic.py            # writes data/features/{train,val,test}.mat
@@ -58,4 +58,4 @@ python rehan/classify.py --in specs.mat --out preds.csv [--model models/cnn_mode
 `specs.mat` needs a variable `X` (64x198x1xN single). `preds.csv` has header `idx,label,p_speech,p_music,p_noise` with label = `speech|music|noise`. `--dummy` returns fixed fake scores without needing a model.
 
 ### 5. Git workflow
-Work on your own branch (`rehan`, `baig`, `shammas`), touch only your own folders, open a pull request into `main` at each hand-off, and pull `main` before starting each day. Datasets and feature files stay on Drive, not in git.
+Work on your own branch (`rehan`, `baig`, `shammas`), touch only your own folders, open a pull request into `main` at each hand-off, and pull `main` before starting each day. Datasets and feature files stay on OneDrive, not in git.
