@@ -13,7 +13,7 @@ Implement and compare 3 pitch-detection methods and 2 pitch-shifting methods, im
 ## Inputs
 | What | From | When | Stand-in until then |
 |---|---|---|---|
-| Any speech/music/noise wavs | Baig's `data/clips/` (shared Drive) | Thu 10 Dec | Record your own voice + a song + a fan noise on your phone; MATLAB's example files (`audioread('Counting-16-44p1-mono-15secs.wav')`) |
+| Any speech/music/noise wavs | Baig's `data/clips/` (shared OneDrive) | Thu 10 Dec | Record your own voice + a song + a fan noise on your phone; MATLAB's example files (`audioread('Counting-16-44p1-mono-15secs.wav')`) |
 | `rehan/requirements.txt` | Rehan | Wed 9 Dec | none needed |
 | `rehan/classify.py --dummy` | Rehan | Thu 10 Dec | `classify_audio_stub.m` (step 1) |
 | `baig/preprocess_audio.m`, `baig/extract_logmel.m` | Baig | Fri 11 Dec | `resample` + the `melSpectrogram` call shown in `TASKS_Baig.md` step 6 |
@@ -58,7 +58,7 @@ Git: clone the repo Rehan creates, work on a branch called `shammas`, only insid
    - `'resample'`: resample by factor 2^(s/12) (changes pitch **and** duration; explain why).
    - `'phasevocoder'`: time-stretch with a phase vocoder (STFT, phase advance) then resample, so duration stays the same. You may compare against MATLAB `shiftPitch`.
    - Verify with your own `detect_pitch`: shift a 220 Hz tone by +12 → expect 440 Hz. Spectrogram before/after. Merge `shift_pitch.m` to `main` and tell Baig.
-7. **Sat 12: `make_channel_trainset.m`**: for every **training** clip, apply a random channel (AWGN / Rayleigh / Nakagami with random m in [0.5, 4]) at random SNR 0-20 dB, then `extract_logmel`, and save `data/features/train_channel.mat` in the same format as Baig's `train.mat` (`X`, `y` uint8, `files` cell; `F` and `featNames` can be omitted). Put it on the Drive by 11 PM and tell Rehan.
+7. **Sat 12: `make_channel_trainset.m`**: for every **training** clip, apply a random channel (AWGN / Rayleigh / Nakagami with random m in [0.5, 4]) at random SNR 0-20 dB, then `extract_logmel`, and save `data/features/train_channel.mat` in the same format as Baig's `train.mat` (`X`, `y` uint8, `files` cell; `F` and `featNames` can be omitted). Put it on OneDrive by 11 PM and tell Rehan.
 8. **Sat 12: robustness harness** (`shammas/run_robustness.m`): for each model (AWGN, Rayleigh, Nakagami m = 0.5/1/2/4) and SNR in {∞, 20, 10, 5, 0, -5} dB: pass every test clip through `apply_channel` → `extract_logmel`, stack all spectrograms, call `classify_batch` **once** per condition, record accuracy and per-class accuracy. Build and debug it with `--dummy`.
 9. **Sun 13: final robustness runs** with `models/cnn_model.pt` and (from 2 PM) `models/cnn_model_channel.pt` → `results/shammas/robust_accuracy_vs_snr.png` (one line per channel model, clean-trained vs channel-trained), `robust_results.csv`, confusion matrix at 5 dB. Write the noise-models + robustness results section.
 10. **Sun 13: `demo/run_demo.m`**: for each of the 6 wavs in `demo/samples/`: play it, show waveform + spectrogram + pitch contour, print predicted label and scores via `classify_audio`; then the same clip through Rayleigh at 5 dB and show the prediction again. This is the "demonstrate performance with sample sound signals" part. Run it once on Rehan's laptop too, so the demo works on whichever machine you present from.
@@ -66,7 +66,7 @@ Git: clone the repo Rehan creates, work on a branch called `shammas`, only insid
 
 ## Deliverables checklist
 - [ ] `shammas/classify_audio_stub.m`, `apply_channel.m`, `classify_batch.m`, `classify_audio.m`, `detect_pitch.m`, `shift_pitch.m`, `make_channel_trainset.m`, `run_robustness.m`
-- [ ] `data/features/train_channel.mat` (Drive)
+- [ ] `data/features/train_channel.mat` (OneDrive)
 - [ ] `results/shammas/fading_pdfs.png`, `pitch_error_vs_snr.png`, `pitch_contours.png`, `pitch_shift_demo.png`, `robust_accuracy_vs_snr.png`, `robust_results.csv`
 - [ ] `demo/run_demo.m`
 - [ ] Final report (.docx + .pdf) compiled and printed by Mon 14 Dec

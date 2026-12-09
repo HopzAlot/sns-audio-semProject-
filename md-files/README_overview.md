@@ -118,7 +118,7 @@ The MATLAB bridge (`classify_batch.m`) just does: save `X` to a temp `.mat` → 
 
 Rule: a function's owner may change its insides any time, but **not its signature or file format** without telling the group chat.
 
-## 5. GitHub repo layout (one private repo, created by Rehan on Wed 9)
+## 5. GitHub repo layout (one public repo, created by Rehan on Wed 9: https://github.com/HopzAlot/sns-audio-semProject-.git)
 
 A folder per person, so two people never edit the same file and merges never conflict.
 
@@ -136,7 +136,7 @@ sns-audio/
   demo/                  run_demo.m (Shammas), samples/*.wav (Baig, 2 per class)
   results/baig/  results/rehan/  results/shammas/       figures (.png) and tables (.csv), each writes only their own
   report/                baig.docx, rehan.docx, shammas.docx (own sections), final/ (Shammas only)
-  data/                  NOT in git (too big) -> shared Google Drive folder, same structure:
+  data/                  NOT in git (too big) -> shared OneDrive folder, same structure:
     raw/   clips/{train,val,test}/{speech,music,noise}/*.wav   features/{train,val,test,train_channel}.mat
   tmp/                   NOT in git, temp files from the bridge
 ```
@@ -144,8 +144,22 @@ sns-audio/
 Git workflow (keep it simple):
 - Each person works on their own branch (`rehan`, `baig`, `shammas`) and only touches their own folders.
 - Merge into `main` at each hand-off (pull request, any one other person glances at it). Pull `main` before you start each day.
-- Large files (datasets, feature `.mat` files) go in the shared Drive `data/` folder; post in the group chat when a new version lands.
+- Large files (datasets, feature `.mat` files) go in the shared OneDrive `data/` folder; post in the group chat when a new version lands.
 - MATLAB users add the repo root plus `common/`, `baig/`, `shammas/` to the path (`addpath(genpath(...))`, excluding `data/`).
+
+## 5b. Team rules (everyone, no exceptions)
+1. **Always work on your own branch** (`baig`, `shammas`, `rehan`). Never commit straight to `main`; merge via pull request at each hand-off.
+2. **Always pull before you start working**: `git checkout main && git pull`, then update your branch (`git checkout <yourbranch> && git merge main`). Do this every day, before touching any file.
+3. **Never add an AI tool or agent as a co-author or contributor.** No `Co-Authored-By: <AI>` lines in commits, no "generated with ..." lines in commits, PRs or files. Commits carry only the three group members.
+4. Touch only your own folders (section 5). Datasets and `.mat` files go on OneDrive, never into git.
+
+## 5c. Setup notes (current status)
+- Repo (public): https://github.com/HopzAlot/sns-audio-semProject-.git . Send Rehan your GitHub username to be added as a collaborator. Run steps are in the root `README.md`.
+- Data lives on a shared **OneDrive** folder; the link was shared in the group WhatsApp chat.
+- `rehan/classify.py --dummy` is **already working** (no need to wait for Thu 10). Example: `python rehan/classify.py --in specs.mat --out preds.csv --dummy`.
+- Set the env var `SNS_PYTHON` to the Python that has torch (the venv from `rehan/requirements.txt`), e.g. `rehan/.venv/bin/python` (Windows: `rehan\.venv\Scripts\python.exe`). `sns_config.m` reads it as `cfg.python`.
+- In `preds.csv` the `label` column is **text** (`speech`, `music` or `noise`), not a number. `classify_batch.m` must read it as a string and map it with `cfg.classes`.
+- Features must be saved with `-v7` and contain no `categorical`, `string` or table values, or Python cannot read them. Baig: send Rehan a tiny test `.mat` early so the loader can be checked.
 
 ## 6. Timeline (today is Wed 9 Dec)
 

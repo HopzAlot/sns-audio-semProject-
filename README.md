@@ -57,5 +57,8 @@ python rehan/classify.py --in specs.mat --out preds.csv [--model models/cnn_mode
 ```
 `specs.mat` needs a variable `X` (64x198x1xN single). `preds.csv` has header `idx,label,p_speech,p_music,p_noise` with label = `speech|music|noise`. `--dummy` returns fixed fake scores without needing a model.
 
-### 5. Git workflow
+### 5. Git workflow and team rules
+- Always work on your own branch (`rehan`, `baig`, `shammas`); never commit straight to `main`.
+- Always pull before you start working (`git checkout main && git pull`, then merge `main` into your branch).
+- Never add an AI tool or agent as a co-author or contributor (no `Co-Authored-By` lines, no "generated with" lines).
 Work on your own branch (`rehan`, `baig`, `shammas`), touch only your own folders, open a pull request into `main` at each hand-off, and pull `main` before starting each day. Datasets and feature files stay on OneDrive, not in git.

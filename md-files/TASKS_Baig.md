@@ -23,12 +23,12 @@ You are first in the chain, so you never wait on anyone.
 |---|---|---|
 | `baig/preprocess_audio.m`, `baig/extract_logmel.m` | Rehan, Shammas | **Fri 11 Dec** |
 | `data/clips/{train,val,test}/{speech,music,noise}/*.wav` | Shammas (pitch tests, demo samples) | Thu 10 Dec |
-| `data/features/{train,val,test}.mat` in the README §4.2 format (on the shared Drive) | Rehan | **Fri 11 Dec, 11 PM** |
+| `data/features/{train,val,test}.mat` in the README §4.2 format (on the shared OneDrive) | Rehan | **Fri 11 Dec, 11 PM** |
 | Lit review + dataset/preprocessing/features report sections | Shammas (report compile) | Sun 13 Dec night |
 
 ## Steps
 
-1. **Wed 9: download data** (README §7) into the shared Drive `data/raw/`. Clone the GitHub repo Rehan creates and work on a branch called `baig`, only inside `baig/`, `results/baig/`, `report/baig.docx` and `demo/samples/`. UrbanSound8K for noise (exclude `street_music`, `children_playing`); GTZAN Music/Speech for speech and music (guess, any clean speech/music set is fine).
+1. **Wed 9: download data** (README §7) into the shared OneDrive `data/raw/`. Clone the GitHub repo Rehan creates and work on a branch called `baig`, only inside `baig/`, `results/baig/`, `report/baig.docx` and `demo/samples/`. UrbanSound8K for noise (exclude `street_music`, `children_playing`); GTZAN Music/Speech for speech and music (guess, any clean speech/music set is fine).
 2. **Wed 9: `preprocess_audio(x, fsIn, cfg)`**:
    - stereo → mono (average channels)
    - resample to 16 kHz with `resample` (it applies the anti-alias low-pass for you; know this for the viva)
@@ -47,11 +47,11 @@ You are first in the chain, so you never wait on anyone.
    S = single(log(S + 1e-6));   % 64 x 198
    ```
 7. **Fri 11: `augment_audio(x, cfg, type)`**: `'gain'` (±6 dB), `'timeshift'` (circular shift up to 0.5 s), `'noise'` (white noise at 20-30 dB SNR), `'pitch'` (±2 semitones, speech and music only), `'stretch'` (0.9-1.1×). Apply to the **training split only**, ~1 augmented copy per clip.
-8. **Fri 11: build feature files** (`baig/build_features.m`): loop over clips, fill `X`, `y`, `F`, `featNames`, `files`, save each split with `save(..., '-v7')` to the shared Drive `data/features/`.
+8. **Fri 11: build feature files** (`baig/build_features.m`): loop over clips, fill `X`, `y`, `F`, `featNames`, `files`, save each split with `save(..., '-v7')` to the shared OneDrive `data/features/`.
    - `y` is `uint8` 1/2/3 (speech/music/noise), **not** `categorical`; `files` and `featNames` are **cell arrays of char**, not `string`. Python's `scipy.io.loadmat` cannot read MATLAB `categorical`/`string`/`table` objects.
    - Sanity check: `size(X)` is `[64 198 1 N]`, `class(X)` is `single`, class counts look balanced.
    - Best check: ask Rehan to run `python -c "import scipy.io as s; d=s.loadmat('val.mat'); print(d['X'].shape, d['y'].ravel()[:10])"` on your first small file on Thu so format problems show up a day early.
-   - Post in the group chat when the final files are on the Drive.
+   - Post in the group chat when the final files are on OneDrive.
 9. **Sat 12 – Sun 13: feature analysis figures**: per-class boxplots of ZCR, RMS, energy and first few MFCC means (shows speech/music/noise differ even before the CNN), and one example waveform + spectrogram + MFCC image per class.
 10. **Sat 12 – Sun 13: write report sections** (~4-6 pages):
     - **Literature review** (brief component 1): structure of audio signals, speech production (source-filter), pitch, mel scale and MFCCs, prior work on speech/music/noise discrimination and CNNs on spectrograms. 6-10 references (textbooks + papers).

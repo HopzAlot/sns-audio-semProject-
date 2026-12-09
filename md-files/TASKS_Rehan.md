@@ -24,7 +24,7 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
 
 ## Steps
 
-1. **Wed 9: create the GitHub repo** (private, `sns-audio`), add Baig and Shammas as collaborators, commit the folder layout from README §5, `.gitignore`, `common/sns_config.m` (code in README §4.1) and the README. Create the shared Drive `data/` folder and put its link in the README. Work on a branch called `rehan`.
+1. **Wed 9: create the GitHub repo** (done: public, https://github.com/HopzAlot/sns-audio-semProject-.git), add Baig and Shammas as collaborators, commit the folder layout from README §5, `.gitignore`, `common/sns_config.m` (code in README §4.1) and the README. Create the shared OneDrive `data/` folder and note in the README that the link was shared on WhatsApp. Work on a branch called `rehan`.
 2. **Wed 9: Python env.** Python 3.11, `torch` (CPU build is fine), `numpy`, `scipy`, `scikit-learn`, `matplotlib`, `pandas`, plus `librosa` (only for synthetic data). Pin versions in `rehan/requirements.txt` and commit it the same day so Shammas can install it.
 3. **Wed 9: synthetic stand-in data** (`rehan/make_synthetic.py`), ~300 clips per class, 16 kHz, 2 s:
    - *speech-like*: harmonic series with f0 gliding in 100-220 Hz, amplitude-modulated at ~4 Hz (syllable rate).
@@ -52,7 +52,7 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
 14. **Tue 15: zip the repo and upload to LMS**, with a short "how to run" section in the README (MATLAB path setup + `pip install -r rehan/requirements.txt`).
 
 ## Deliverables checklist
-- [ ] GitHub repo + layout + `common/sns_config.m`, shared Drive `data/` folder
+- [ ] GitHub repo + layout + `common/sns_config.m`, shared OneDrive `data/` folder
 - [ ] `rehan/requirements.txt`, `make_synthetic.py`, `sns_cnn/{config,data,model}.py`, `train.py`, `evaluate.py`, `classify.py`
 - [ ] `models/cnn_model.pt`, `models/cnn_model_channel.pt`
 - [ ] `results/rehan/cnn_training.png`, `cnn_confusion.png`, `cnn_metrics.csv`
