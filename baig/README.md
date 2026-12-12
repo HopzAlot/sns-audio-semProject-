@@ -35,7 +35,7 @@ python baig/py/filter_plots.py
 python baig/py/feature_plots.py
 python baig/py/make_demo_samples.py
 
-# 5. prove the .mat loads through Rehan's CNN pipeline (hand-off check)
+# 5. prove the .mat loads through Rehan's classifier pipeline (hand-off check)
 python baig/py/test_format.py
 ```
 

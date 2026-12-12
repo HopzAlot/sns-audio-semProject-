@@ -27,7 +27,7 @@ def main():
     # 2. Load it back the way Rehan's code does
     rehan_root = os.path.join(ROOT, 'rehan')
     sys.path.insert(0, rehan_root)
-    from sns_cnn.data import load_split, load_specs, band_stats, normalise
+    from sns_cnn.data import load_split, load_specs
 
     X, y, d = load_split(out)
     assert X.shape == (12, 1, 64, 198), f'X shape {X.shape}'
@@ -40,18 +40,14 @@ def main():
     assert d['featNames'].shape == (1, 45), f"featNames {d['featNames'].shape}"
     assert d['files'].shape == (12, 1), f"files {d['files'].shape}"
 
-    # 3. Run it through the actual CNN to confirm the shapes flow end-to-end
-    from sns_cnn.model import AudioCNN
+    # 3. Run it through the classifier to confirm the shapes
+    from sns_cnn.model import BandMLP
     import torch
-    net = AudioCNN(n_classes=3)
-    mean, std = band_stats(X)
-    xt = torch.from_numpy(normalise(X, mean, std))
     with torch.no_grad():
-        logits = net(xt)
+        logits = BandMLP()(BandMLP.prepare(torch.from_numpy(X)))
     assert logits.shape == (12, 3), f'logits {logits.shape}'
 
-    print('PASS: .mat loads into Rehan pipeline, X', X.shape,
-          'y', y.shape, 'F', d['F'].shape, '-> CNN logits', logits.shape)
+    print('PASS: X', X.shape, 'y', y.shape, 'F', d['F'].shape, '-> logits', logits.shape)
     return 0
 
 def _gen(cls, rng, n):

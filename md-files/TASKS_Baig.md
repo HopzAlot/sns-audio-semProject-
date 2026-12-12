@@ -3,9 +3,9 @@
 Read `README_overview.md` first: it has the project summary, shared parameters, repo layout and timeline.
 
 ## What the project is
-We are building a system that classifies a 2 s audio clip as **speech, music or noise** (NUST CEME SNS Lab, due **Tue 15 Dec 2026**). Rehan builds the CNN classifier, Shammas does pitch detection/shifting, noise-model testing and the demo. **You own the data and the signal-processing front end**: everything that turns raw audio files into clean clips and features. (Brief components 1 and 2.)
+We are building a system that classifies a 2 s audio clip as **speech, music or noise** (NUST CEME SNS Lab, due **Tue 15 Dec 2026**). Rehan builds the MLP classifier, Shammas does pitch detection/shifting, noise-model testing and the demo. **You own the data and the signal-processing front end**: everything that turns raw audio files into clean clips and features. (Brief components 1 and 2.)
 
-**Language:** you work in **MATLAB**. Rehan's CNN is in Python, but you don't need any Python: he reads your `.mat` feature files directly, so the only thing that matters is that you follow the file format in README §4.2 exactly.
+**Language:** you work in **MATLAB**. Rehan's MLP classifier is in Python, but you don't need any Python: he reads your `.mat` feature files directly, so the only thing that matters is that you follow the file format in README §4.2 exactly.
 
 ## Your part in one line
 Build the dataset, write the preprocessing (filters, resampling, normalisation), augmentation, and feature extraction (ZCR, RMS, energy, MFCC, log-mel), produce the feature files, and write the literature review.
@@ -40,7 +40,7 @@ You are first in the chain, so you never wait on anyone.
    - **ZCR**, **RMS**, **energy** (write these yourself, not toolbox calls; they are 1-2 lines each and examiners like it)
    - **13 MFCCs** (`mfcc` from Audio Toolbox is fine, but know every step of the chain) and delta-MFCCs
    - `f.vec` = 1×45 summary vector in the README order
-6. **Fri 11: `extract_logmel(x, cfg)`**: 64×198 single, exactly as in README §4.1. This is **the only place in the whole project where spectrograms are computed**: the CNN is trained on your output and Shammas's bridge also calls your function at test time, so it must be deterministic and must not change after Fri 11 without telling the group. Suggested call:
+6. **Fri 11: `extract_logmel(x, cfg)`**: 64×198 single, exactly as in README §4.1. This is **the only place in the whole project where spectrograms are computed**: the classifier is trained on your output and Shammas's bridge also calls your function at test time, so it must be deterministic and must not change after Fri 11 without telling the group. Suggested call:
    ```matlab
    S = melSpectrogram(x, cfg.fs, 'Window', hamming(cfg.winLen,'periodic'), ...
        'OverlapLength', cfg.winLen-cfg.hopLen, 'FFTLength', cfg.nfft, 'NumBands', cfg.nMels);
@@ -52,9 +52,9 @@ You are first in the chain, so you never wait on anyone.
    - Sanity check: `size(X)` is `[64 198 1 N]`, `class(X)` is `single`, class counts look balanced.
    - Best check: ask Rehan to run `python -c "import scipy.io as s; d=s.loadmat('val.mat'); print(d['X'].shape, d['y'].ravel()[:10])"` on your first small file on Thu so format problems show up a day early.
    - Post in the group chat when the final files are on OneDrive.
-9. **Sat 12 – Sun 13: feature analysis figures**: per-class boxplots of ZCR, RMS, energy and first few MFCC means (shows speech/music/noise differ even before the CNN), and one example waveform + spectrogram + MFCC image per class.
+9. **Sat 12 – Sun 13: feature analysis figures**: per-class boxplots of ZCR, RMS, energy and first few MFCC means (shows speech/music/noise differ even before the classifier), and one example waveform + spectrogram + MFCC image per class.
 10. **Sat 12 – Sun 13: write report sections** (~4-6 pages):
-    - **Literature review** (brief component 1): structure of audio signals, speech production (source-filter), pitch, mel scale and MFCCs, prior work on speech/music/noise discrimination and CNNs on spectrograms. 6-10 references (textbooks + papers).
+    - **Literature review** (brief component 1): structure of audio signals, speech production (source-filter), pitch, mel scale and MFCCs, prior work on speech/music/noise discrimination and neural networks on spectrograms. 6-10 references (textbooks + papers).
     - Dataset description, preprocessing chain, filter design, feature definitions with equations, augmentation, feature analysis figures.
 
 ## Deliverables checklist

@@ -76,7 +76,7 @@ For baseline analysis and comparison, each clip is summarized into a 45-dimensio
 - **MFCC Statistics:** Mean and standard deviation of the 13 MFCC coefficients (26 features) + mean of the 13 delta-MFCCs (13 features). Total: $6 + 26 + 13 = 45$ features.
 
 ### 4.2 Log-Mel Spectrograms ($X \in \mathbb{R}^{64 \times 198 \times 1 \times N}$)
-The primary input to Rehan's CNN is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without MATLAB-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
+The primary input to Rehan's MLP classifier is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without MATLAB-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
 
 ### 4.3 Data Augmentation (Training Split Only)
 To prevent overfitting, the training split is augmented with 1 copy per clip using randomized transformations:

@@ -1,9 +1,9 @@
-# TASKS: Rehan (CNN classifier, Python + PyTorch)
+# TASKS: Rehan (MLP classifier, Python + PyTorch)
 
 Read `README_overview.md` first: it has the project summary, shared parameters, repo layout and timeline.
 
 ## Your part in one line
-Build, train and evaluate a **PyTorch CNN that classifies a 64×198 log-mel spectrogram as speech, music or noise**, and expose it as a command-line tool `rehan/classify.py` that the MATLAB side calls. (Brief component 4.) You also set up the GitHub repo.
+Build, train and evaluate a **PyTorch MLP that classifies the band statistics of a 64×198 log-mel spectrogram as speech, music or noise**, and expose it as a command-line tool `rehan/classify.py` that the MATLAB side calls. (Brief component 4.) You also set up the GitHub repo.
 
 Key rule: **you never compute spectrograms from audio for real data.** Baig's MATLAB `extract_logmel.m` does that and hands you `.mat` files. Your code starts at the spectrogram.
 
@@ -20,7 +20,7 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
 | `rehan/classify.py --dummy` working (CLI contract in README §4.3) | Shammas (bridge testing) | **Thu 10 Dec** |
 | `models/mlp_model.pt` + `classify.py` real mode | Shammas (robustness, demo) | **Sat 12 Dec, 8 PM** |
 | `models/mlp_model_channel.pt` | Shammas | Sun 13 Dec, 2 PM |
-| `results/rehan/*.png`, `cnn_metrics.csv` | Report | Sun 13 Dec |
+| `results/rehan/*.png`, `mlp_metrics.csv` | Report | Sun 13 Dec |
 
 ## Steps
 
@@ -32,36 +32,33 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
    - *noise*: white / pink / band-limited noise with random envelopes.
    Compute log-mel with librosa using the README parameters (`sr=16000, n_fft=512, win_length=400, hop_length=160, window='hamming', n_mels=64, center=False`, then `log(S+1e-6)`), pad the time axis to 198 frames, and save with `scipy.io.savemat` in **exactly** the feature-file format (`X` as 64×198×1×N float32, `y` uint8 1/2/3). Your loader then works unchanged when Baig's real files arrive. (Synthetic spectrograms only need to be "close enough"; they get thrown away later.)
 4. **Thu 10: `classify.py --dummy`** first (takes an hour, unblocks Shammas): parse `--in/--out/--model/--dummy`, load `X`, write the CSV with header `idx,label,p_speech,p_music,p_noise`. In dummy mode return e.g. `[0.6, 0.3, 0.1]` for every clip. Merge to `main` and tell Shammas.
-5. **Thu 10: data loader** (`sns_cnn/data.py`): `loadmat` → `X.transpose(3,2,0,1)` → `(N,1,64,198)`, `y-1` → 0..2. Per-band mean/std normalisation computed **on the training set only**; store these stats inside the checkpoint so `classify.py` applies the same normalisation. Also check Baig's first small test file loads (README §4.2).
-6. **Thu 10: network** (`sns_cnn/model.py`), suggested starting point (guess, tune as needed):
+5. **Data loader** (`sns_cnn/data.py`): `loadmat` → `X.transpose(3,2,0,1)` → `(N,1,64,198)`, `y-1` → 0..2. Normalisation uses **training-set statistics only**, stored in the checkpoint.
+6. **Network** (`sns_cnn/model.py`):
    ```
-   input (1, 64, 198)
-   [Conv2d 3x3, 16] → BatchNorm → ReLU → MaxPool 2x2
-   [Conv2d 3x3, 32] → BatchNorm → ReLU → MaxPool 2x2
-   [Conv2d 3x3, 64] → BatchNorm → ReLU → MaxPool 2x2
-   AdaptiveAvgPool2d(1) → Dropout 0.3 → Linear 64→3   (softmax in loss / at inference)
+   log-mel (64, 198) → mean and std of each band → 128 values (standardised)
+   Linear 128→32 → ReLU → Dropout 0.3 → Linear 32→3   (softmax in loss / at inference)
    ```
-   Small on purpose: ~25k parameters, trains in minutes on CPU.
-7. **Thu 10 – Fri 11: `train.py`**: Adam lr 1e-3, batch 32, up to 30 epochs, `CrossEntropyLoss`, early stopping on val loss (patience 5), save the best checkpoint `{state_dict, mean, std, classes, config}` to `models/mlp_model.pt`. Fix the random seed. Save train/val loss and accuracy curves to `results/rehan/cnn_training.png`.
-8. **Fri 11: `evaluate.py`** on `test.mat`: accuracy, per-class precision/recall/F1 (`sklearn.metrics.classification_report`), confusion matrix figure, `results/rehan/cnn_metrics.csv`.
+   About 4,200 parameters. A small CNN is kept only for comparison (`train.py --arch cnn`).
+7. **Thu 10 – Fri 11: `train.py`**: Adam lr 1e-3, batch 32, up to 30 epochs, `CrossEntropyLoss`, early stopping on val loss (patience 5), save the best checkpoint `{state_dict, mean, std, classes, config}` to `models/mlp_model.pt`. Fix the random seed. Save train/val loss and accuracy curves to `results/rehan/mlp_training.png`.
+8. **Fri 11: `evaluate.py`** on `test.mat`: accuracy, per-class precision/recall/F1 (`sklearn.metrics.classification_report`), confusion matrix figure, `results/rehan/mlp_metrics.csv`.
 9. **Fri 11: `classify.py` real mode**: load checkpoint, normalise, softmax, write CSV, batch internally (e.g. 256 at a time). Run it on `test.mat` and check the accuracy matches `evaluate.py`.
 10. **Sat 12: retrain on Baig's real features.** Tune if needed (more filters, SpecAugment-style time/frequency masking, class weights if classes are unbalanced). Freeze by 8 PM, commit `models/mlp_model.pt`, merge to `main`, tell the group.
 11. **Sun 13 morning: robustness experiment**: retrain on `train_channel.mat` (Shammas's fading + noise version of the training set) → `models/mlp_model_channel.pt`. Shammas's harness runs both models across SNRs; you write up "clean-trained vs channel-trained" in your report section.
-12. **Sun 13: optional baseline** (1 h, good for the report): `sklearn` SVM or MLP on Baig's 45-dim handcrafted vector `F`, so the report can compare "CNN on log-mel vs classifier on handcrafted features".
-13. **Sun 13: write your report sections** (~4-6 pages): CNN theory (convolution as learned 2-D filtering, pooling, softmax, cross-entropy), why log-mel input, architecture table, training setup, learning curves, test confusion matrix, per-class metrics, discussion of confusions, channel-training result, and a short "system design" paragraph on the MATLAB↔Python split.
+12. **Sun 13: optional baseline** (1 h, good for the report): `sklearn` SVM or MLP on Baig's 45-dim handcrafted vector `F`, so the report can compare "log-mel band statistics vs classifier on handcrafted features".
+13. **Sun 13: write your report sections** (~4-6 pages): MLP theory (band statistics, ReLU, softmax, cross-entropy), why log-mel input, architecture table, training setup, learning curves, test confusion matrix, per-class metrics, comparison with the CNN, noise results, system design.
 14. **Tue 15: zip the repo and upload to LMS**, with a short "how to run" section in the README (MATLAB path setup + `pip install -r rehan/requirements.txt`).
 
 ## Deliverables checklist
 - [ ] GitHub repo + layout + `common/sns_config.m`, shared OneDrive `data/` folder
 - [ ] `rehan/requirements.txt`, `make_synthetic.py`, `sns_cnn/{config,data,model}.py`, `train.py`, `evaluate.py`, `classify.py`
 - [ ] `models/mlp_model.pt`, `models/mlp_model_channel.pt`
-- [ ] `results/rehan/cnn_training.png`, `cnn_confusion.png`, `cnn_metrics.csv`
+- [ ] `results/rehan/mlp_training.png`, `mlp_confusion.png`, `mlp_metrics.csv`
 - [ ] Report sections handed to Shammas by Sun 13 Dec night
 
 ## Viva questions you will likely get on your part
-- Why a CNN on a spectrogram instead of on the raw waveform?
-- How is a 2-D convolution layer related to the convolution sum we did in class?
-- What does max pooling do, and why does it help with small time shifts?
+- Why an MLP on band statistics instead of a CNN or the raw waveform?
+- What do the mean and standard deviation of each mel band tell you about a clip?
+- What information do band statistics lose? (the order of frames, so rhythm and melody)
 - What is softmax / cross-entropy? What is overfitting and how did you detect and reduce it?
 - Read your confusion matrix: which class gets confused most and why (e.g. singing vs speech, music with drums vs noise)?
 - Why must clips from the same recording stay in the same split? Why normalise with training-set statistics only?

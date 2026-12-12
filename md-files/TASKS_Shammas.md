@@ -3,12 +3,12 @@
 Read `README_overview.md` first: it has the project summary, shared parameters, repo layout and timeline.
 
 ## What the project is
-We are building a system that classifies a 2 s audio clip as **speech, music or noise** (NUST CEME SNS Lab, due **Tue 15 Dec 2026**). Baig builds the dataset, filters and features in MATLAB; Rehan builds the CNN classifier in Python (PyTorch). **You own pitch analysis, the noise/channel models and robustness testing, the small MATLAB→Python bridge that lets MATLAB call Rehan's CNN, the demo, and putting the final report together.** (Brief components 3, 5 and 6.)
+We are building a system that classifies a 2 s audio clip as **speech, music or noise** (NUST CEME SNS Lab, due **Tue 15 Dec 2026**). Baig builds the dataset, filters and features in MATLAB; Rehan builds the MLP classifier in Python (PyTorch). **You own pitch analysis, the noise/channel models and robustness testing, the small MATLAB→Python bridge that lets MATLAB call Rehan's MLP classifier, the demo, and putting the final report together.** (Brief components 3, 5 and 6.)
 
 **Language:** you work in **MATLAB**. You only need Python installed so MATLAB can run Rehan's `classify.py` (one `pip install -r rehan/requirements.txt`, then set the `SNS_PYTHON` environment variable to that Python's path; see README §4.1). You never edit Python code.
 
 ## Your part in one line
-Implement and compare 3 pitch-detection methods and 2 pitch-shifting methods, implement AWGN / Rayleigh / Nakagami-m channel models, measure how the CNN's accuracy degrades under them, build the demo, and compile the report.
+Implement and compare 3 pitch-detection methods and 2 pitch-shifting methods, implement AWGN / Rayleigh / Nakagami-m channel models, measure how the classifier's accuracy degrades under them, build the demo, and compile the report.
 
 ## Inputs
 | What | From | When | Stand-in until then |
@@ -62,7 +62,7 @@ Git: clone the repo Rehan creates, work on a branch called `shammas`, only insid
 8. **Sat 12: robustness harness** (`shammas/run_robustness.m`): for each model (AWGN, Rayleigh, Nakagami m = 0.5/1/2/4) and SNR in {∞, 20, 10, 5, 0, -5} dB: pass every test clip through `apply_channel` → `extract_logmel`, stack all spectrograms, call `classify_batch` **once** per condition, record accuracy and per-class accuracy. Build and debug it with `--dummy`.
 9. **Sun 13: final robustness runs** with `models/mlp_model.pt` and (from 2 PM) `models/mlp_model_channel.pt` → `results/shammas/robust_accuracy_vs_snr.png` (one line per channel model, clean-trained vs channel-trained), `robust_results.csv`, confusion matrix at 5 dB. Write the noise-models + robustness results section.
 10. **Sun 13: `demo/run_demo.m`**: for each of the 6 wavs in `demo/samples/`: play it, show waveform + spectrogram + pitch contour, print predicted label and scores via `classify_audio`; then the same clip through Rayleigh at 5 dB and show the prediction again. This is the "demonstrate performance with sample sound signals" part. Run it once on Rehan's laptop too, so the demo works on whichever machine you present from.
-11. **Sun 13 – Mon 14: compile the report** (20 marks). Suggested order: Abstract · Introduction · Literature review (Baig) · Dataset & preprocessing (Baig) · Features (Baig) · Pitch detection & shifting (you) · CNN classifier + system design (Rehan) · Testing under noise models (you + Rehan's channel-training result) · Demo · Conclusion & future work (you) · References · Appendix: code listing. Consistent figure numbering and captions, one reference style. Print the hard copy Mon evening.
+11. **Sun 13 – Mon 14: compile the report** (20 marks). Suggested order: Abstract · Introduction · Literature review (Baig) · Dataset & preprocessing (Baig) · Features (Baig) · Pitch detection & shifting (you) · MLP classifier + system design (Rehan) · Testing under noise models (you + Rehan's channel-training result) · Demo · Conclusion & future work (you) · References · Appendix: code listing. Consistent figure numbering and captions, one reference style. Print the hard copy Mon evening.
 
 ## Deliverables checklist
 - [ ] `shammas/classify_audio_stub.m`, `apply_channel.m`, `classify_batch.m`, `classify_audio.m`, `detect_pitch.m`, `shift_pitch.m`, `make_channel_trainset.m`, `run_robustness.m`
@@ -77,6 +77,6 @@ Git: clone the repo Rehan creates, work on a branch called `shammas`, only insid
 - Why does resampling-based pitch shifting change duration? How does a phase vocoder avoid that?
 - What physical situation does Rayleigh fading model? What does the Nakagami m parameter control, and what is m = 1?
 - What does SNR in dB mean? How did accuracy change from 20 dB to 0 dB, and which class suffered most? Did channel-training help?
-- How does MATLAB get predictions from the Python CNN?
+- How does MATLAB get predictions from the Python MLP?
 
 Also be ready for questions on the other two parts (README §8).
