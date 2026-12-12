@@ -1,20 +1,4 @@
-"""Python mirror of Baig's MATLAB front-end.
-
-Same math as baig/*.m so that the .mat feature files it writes are
-bit-for-bit compatible with what MATLAB would produce, and so that
-Rehan's loader (rehan/sns_cnn/data.py) can be validated end-to-end
-on this machine (no MATLAB installed here).
-
-Layout of one .mat file (README sec 4.2):
-    X          (64, 198, 1, N) float32   log-mel spectrograms
-    y          (N, 1)      uint8         1=speech 2=music 3=noise
-    F          (N, 45)     float64       hand-crafted summary vector
-    featNames  (1, 45)     cell of char  column names for F
-    files      (N, 1)      cell of char  relative path of the source clip
-
-All values are plain numpy arrays / str, never MATLAB categorical/string,
-so scipy.io.loadmat in Rehan's code reads them back cleanly.
-"""
+"""Python mirror of Baig's MATLAB front-end."""
 from __future__ import annotations
 import numpy as np
 
@@ -101,9 +85,6 @@ def _mfcc_chain(x: np.ndarray, n_mfcc: int = N_MFCC, n_mels: int = N_MELS,
     M = melbank(fs, n_fft, n_mels)
     logP = np.log(M @ P + 1e-6)
 
-    # orthonormal DCT-II, a=0 - same basis as MATLAB's `dct(logP)`, applied
-    # along the mel axis of each frame: D(i,j) = scale(i) *
-    # cos(pi * i * (2j+1) / (2*nM)), i = coefficient, j = mel bin.
     nM = logP.shape[0]
     i = np.arange(n_mfcc)[:, None]                     # coefficient index
     j = np.arange(nM)[None, :]                         # mel bin index
@@ -165,11 +146,7 @@ def preprocess(x: np.ndarray, fs_in: int, fs: int = FS) -> np.ndarray:
 
 
 def _resample_poly(x: np.ndarray, dst: int, src: int) -> np.ndarray:
-    """Resample x from `src` Hz to `dst` Hz with a proper anti-alias filter.
-
-    Mirrors MATLAB's resample() (rational polyphase + FIR anti-alias LPF).
-    Uses scipy.signal.resample_poly; falls back to a simple polyphase if
-    scipy is unavailable."""
+    """Resample x from `src` Hz to `dst` Hz with a proper anti-alias filter."""
     x = np.asarray(x, dtype=np.float64)
     if dst == src:
         return x
@@ -194,9 +171,7 @@ def _resample_poly(x: np.ndarray, dst: int, src: int) -> np.ndarray:
 
 
 def _bandpass(x: np.ndarray, fs: int, lo: float, hi: float, order: int) -> np.ndarray:
-    """4th-order Butterworth band-pass, forward+backward (zero phase),
-    mirrors MATLAB `filtfilt(butter(4, ...))`. Implemented via two biquad
-    stages (IIR) with scipy if available, else a firwin fallback."""
+    """4th-order Butterworth band-pass, forward+backward (zero phase), mirrors MATLAB `filtfilt(butter(4, ...))`."""
     try:
         from scipy.signal import butter, filtfilt
         b, a = butter(order, [lo, hi], btype='bandpass', fs=fs)
@@ -251,8 +226,9 @@ def augment(x: np.ndarray, kind: str, rng: np.random.Generator) -> np.ndarray:
             xa = np.concatenate([np.zeros(pad // 2), xa, np.zeros(pad - pad // 2)])
         else:
             xa = xa[:CLIP_LEN]
-    xa = 0.95 * xa / (np.max(np.abs(xa)) + 1e-12)
-    return xa
+    if kind == 'gain':
+        return np.clip(xa, -1.0, 1.0)   # keep the level change
+    return 0.95 * xa / (np.max(np.abs(xa)) + 1e-12)
 
 
 def _time_stretch(x: np.ndarray, rate: float) -> np.ndarray:
@@ -274,9 +250,8 @@ def _pitch_shift_resample(x: np.ndarray, semitones: int) -> np.ndarray:
 
 
 # ---- framing helper ----------------------------------------------------------
-def _hamming(n: int, periodic: bool = True) -> np.ndarray:
-    return np.hanning(n) if periodic else \
-        np.hamming(n)
+def _hamming(n: int) -> np.ndarray:
+    return np.hamming(n + 1)[:-1]       # periodic, as MATLAB hamming(n,'periodic')
 
 
 # ---- 45-dim summary vector names (mirror of build_features.m) ---------------

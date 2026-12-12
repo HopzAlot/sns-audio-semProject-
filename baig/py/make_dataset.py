@@ -1,25 +1,4 @@
-"""make_dataset.py - build data/clips/{train,val,test}/{speech,music,noise}/*.wav
-
-Two modes:
-  REAL      --reads data/raw/**/*.wav (or any folder tree of source
-              recordings). Each recording is cut into non-overlapping 2 s
-              clips, silent clips are dropped (RMS gate), and recordings
-              are assigned whole to one split (70/15/15) so that every
-              clip from a recording lands in exactly one split. This is
-              why test accuracy is honest (viva: "why split by
-              recording?").
-  STAND-IN  --when data/raw is empty, synthesises N clips per class with
-              the procedural generators in synthetic_audio.py (clearly
-              labelled as stand-ins, same spirit as rehan/make_synthetic.py).
-
-Either way, the output folder layout is identical, so build_features.py,
-the demo, and Shammas's pitch tests all work unchanged.
-
-Usage:
-    python baig/py/make_dataset.py                     # auto-detect
-    python baig/py/make_dataset.py --per-class 300     # stand-in size
-    python baig/py/make_dataset.py --raw data/raw      # real recordings
-"""
+"""make_dataset.py - build data/clips/{train,val,test}/{speech,music,noise}/*.wav"""
 import argparse, os, sys, json
 import numpy as np
 

@@ -1,12 +1,4 @@
-"""make_demo_samples.py - copy 2 wavs per class into demo/samples/.
-
-Prefers real clips in data/clips/ (from OneDrive); falls back to the
-procedural generators in synthetic_audio.py if there is nothing real.
-Shammas's demo/run_demo.m plays these six files.
-
-Usage:
-    python baig/py/make_demo_samples.py
-"""
+"""make_demo_samples.py - copy 2 wavs per class into demo/samples/."""
 import argparse, os, sys, shutil
 import numpy as np
 

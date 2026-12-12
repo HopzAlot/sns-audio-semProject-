@@ -1,21 +1,4 @@
-"""extract_real.py - pull real source recordings into data/raw/{speech,music,noise}/
-
-Three internet sources (downloaded to tmp/dl/ first):
-  noise   : DynamicSuperb/EnvironmentalSoundClassification_UrbanSound8K-UrbanNoises
-            (UrbanSound8K noise classes; audio in `audio` dict, 48 kHz 32-bit stereo)
-  music   : marsyas/gtzan  ->  genres.tar.gz  (GTZAN 30 s music recordings)
-  speech  : voidful/librispeech_unit_speech
-            (LibriSpeech clean read speech; 16 kHz mono, 10 utterances/row)
-
-Each source recording is saved as data/raw/<class>/<tag>.wav (16 kHz mono,
-16-bit PCM) so MATLAB's audioread and the whole pipeline consume them
-unchanged. make_dataset.py then cuts 2 s clips and does the recording-level
-70/15/15 split.
-
-Usage:
-    python baig/py/extract_real.py            # whatever is complete in tmp/dl
-    python baig/py/extract_real.py --speech   # only speech, etc.
-"""
+"""extract_real.py - pull real source recordings into data/raw/{speech,music,noise}/"""
 import argparse, os, sys, io, wave, tarfile
 import numpy as np
 

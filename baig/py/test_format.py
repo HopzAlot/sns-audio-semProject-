@@ -1,11 +1,4 @@
-"""test_format.py - prove the .mat files Baig writes load through Rehan's
-actual pipeline (rehan/sns_cnn/data.py + model.py), so the hand-off cannot
-break. Run from the repo root:
-
-    python baig/py/test_format.py
-
-Exit 0 = all checks pass.
-"""
+"""test_format.py - prove the .mat files Baig writes load through Rehan's actual pipeline (rehan/sns_cnn/data.py + model.py), so the hand-off cannot break."""
 import os, sys
 import numpy as np
 

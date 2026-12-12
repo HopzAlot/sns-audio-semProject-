@@ -1,14 +1,4 @@
-"""Procedural stand-in audio generators for the SNS project.
-
-Used two places:
-  1. build_features_py.py - when the OneDrive data/clips folder has not been
-     synced yet, so the pipeline (and Rehan's training) can run on
-     "close enough" data (same spirit as rehan/make_synthetic.py).
-  2. make_demo_samples.py - demo/samples/*.wav (2 per class) for Shammas.
-
-These are NOT the real datasets (UrbanSound8K / GTZAN / LibriSpeech);
-they are only stand-ins and are labelled as such in the report.
-"""
+"""Procedural stand-in audio generators for the SNS project."""
 import numpy as np
 
 FS = 16000

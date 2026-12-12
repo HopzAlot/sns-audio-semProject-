@@ -1,8 +1,4 @@
-"""Models. Input is always the log-mel array (N,1,64,198) from MATLAB; output is 3 logits.
-
-BandMLP  (main model): mean and std of each mel band (128 numbers) -> 32 -> 3
-AudioCNN (comparison): three small conv blocks on the whole spectrogram
-"""
+"""Models."""
 import torch
 import torch.nn as nn
 

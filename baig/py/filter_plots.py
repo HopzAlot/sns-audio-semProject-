@@ -1,14 +1,4 @@
-"""filter_plots.py - filter study figure (TASKS_Baig step 4).
-
-Plots the magnitude/phase response of the LPF, HPF and BPF used in
-preprocess_audio, plus a before/after spectrogram of one clip.
-Outputs results/baig/filters_lp.png, _hp.png, _bp.png, before_after_spec.png
-
-This is the Python mirror of baig/filter_plots.m (which needs MATLAB).
-
-Usage:
-    python baig/py/filter_plots.py
-"""
+"""filter_plots.py - filter study figure (TASKS_Baig step 4)."""
 import argparse, os, sys
 import numpy as np
 

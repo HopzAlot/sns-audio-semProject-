@@ -35,14 +35,14 @@ A multilayer perceptron (MLP) with one hidden layer.
 ## 5. Training
 | Item | Value |
 |---|---|
-| Training / validation / test clips | 4208 (with augmentation) / 430 / 455 |
-| Training class counts (speech, music, noise) | 2002, 1470, 736 |
+| Training / validation / test clips | 4204 (with augmentation) / 430 / 455 |
+| Training class counts (speech, music, noise) | 2002, 1466, 736 |
 | Optimiser | Adam, learning rate 0.001 |
 | Batch size | 32 |
 | Stopping | early stopping on validation loss, patience 20, at most 200 epochs |
 | Random seed | 0 |
 
-The 2,989 original clips come from 837 recordings. Every recording belongs to only one split, so the test set contains no other pieces of a training recording. Training stopped at epoch 30 and the saved model is the one with the lowest validation loss.
+The 2,989 original clips come from 837 recordings. Every recording belongs to only one split, so the test set contains no other pieces of a training recording. Training stopped at epoch 53 and the saved model is the one with the lowest validation loss.
 
 Overfitting means the model fits the training clips better than new ones. It is visible when training loss keeps falling while validation loss stops falling or rises. Early stopping and dropout limit it.
 
@@ -52,29 +52,41 @@ Overfitting means the model fits the training clips better than new ones. It is 
 | Class | Precision | Recall | F1 | Clips |
 |---|---|---|---|---|
 | speech | 1.000 | 1.000 | 1.000 | 219 |
-| music | 0.994 | 0.982 | 0.988 | 165 |
-| noise | 0.959 | 0.986 | 0.972 | 71 |
+| music | 0.994 | 0.964 | 0.978 | 165 |
+| noise | 0.921 | 0.986 | 0.952 | 71 |
 
-Accuracy is 99.1% (451 of 455) and macro F1 is 0.987. Precision is the share of clips predicted as a class that really belong to it. Recall is the share of clips of a class that were found.
+Accuracy is 98.5% (448 of 455) and macro F1 is 0.977. Precision is the share of clips predicted as a class that really belong to it. Recall is the share of clips of a class that were found.
 
 ![Test confusion matrix of the MLP](../results/rehan/mlp_confusion.png)
 
-All four errors are between music and noise. Three jazz clips (from two recordings) were predicted as noise, and one air-conditioner clip was predicted as music. A likely reason is that quiet or sparse passages have a flat, noise-like spectrum, while a steady machine hum has tonal lines like a held note. Speech was never confused.
+All seven errors are between music and noise. Six jazz clips (from three recordings) were predicted as noise, and one air-conditioner clip was predicted as music. A likely reason is that quiet or sparse passages have a flat, noise-like spectrum, while a steady machine hum has tonal lines like a held note. Speech was never confused.
 
 ## 7. Comparison with other models
 | Model | Input | Test accuracy | Macro F1 |
 |---|---|---|---|
-| MLP on band statistics (chosen) | 128 values from the log-mel | 99.1% | 0.987 |
-| CNN, 3 convolution blocks (23,715 parameters) | full 64 x 198 log-mel | 98.7% | 0.979 |
-| MLP on handcrafted features | 45 values (ZCR, RMS, energy, MFCC statistics) | 97.4% | 0.961 |
+| MLP on band statistics (chosen) | 128 values from the log-mel | 98.5% | 0.977 |
+| CNN, 3 convolution blocks (23,715 parameters) | full 64 x 198 log-mel | 98.5% | 0.976 |
+| MLP on handcrafted features | 45 values (ZCR, RMS, energy, MFCC statistics) | 96.9% | 0.953 |
 
-The CNN learns small 2-D filters that slide over the spectrogram, which is a 2-D version of the convolution sum. It can use local time-frequency patterns, but it did not do better here. We chose the band-statistics MLP because it is about five times smaller, trains quickly and is easy to explain. The gap between the first two models is only two test clips, so it does not show that one is really more accurate.
+The CNN learns small 2-D filters that slide over the spectrogram, which is a 2-D version of the convolution sum. It can use local time-frequency patterns, but it did not do better on clean audio. We chose the band-statistics MLP because it is about five times smaller, trains quickly and is easy to explain.
 
 ## 8. Limitations
 The three classes come from different datasets (LibriSpeech, GTZAN and UrbanSound8K). The model may partly learn differences between the sources, such as recording conditions, and not only between speech, music and noise. The high accuracy should not be expected on recordings from other sources. The noise class is also the smallest.
 
-## 9. Channel-trained model
-*To be completed after training on the channel-affected training set (train_channel.mat).*
+## 9. Effect of noise
+White Gaussian noise was added to every test clip at a chosen signal-to-noise ratio (SNR).
+
+| Test SNR | Trained on clean clips | Trained on clean and noisy clips |
+|---|---|---|
+| no added noise | 98.5% | 99.1% |
+| 30 dB | 98.7% | 99.3% |
+| 20 dB | 97.4% | 99.1% |
+| 10 dB | 37.6% | 98.0% |
+| 0 dB | 16.3% | 89.9% |
+
+The second model also saw each training clip with noise at a random SNR from 0 to 20 dB. The clean-trained model fails at 10 dB because added noise raises the quiet mel bands, so speech looks like the noise class. Training on noisy clips largely removes this problem.
+
+*Results for the Rayleigh and Nakagami-m channel training set are still to be added.*
 
 ## 10. System design
 Signal processing and classification are separated by a file interface. The MATLAB side produces log-mel spectrograms in a .mat file and calls a Python program, which returns class probabilities in a CSV file. Many clips are sent in one call because starting Python takes a few seconds. The feature files used for the results above were generated with a Python copy of the MATLAB feature code, because MATLAB was not available on the machine that built the dataset.

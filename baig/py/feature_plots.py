@@ -1,15 +1,4 @@
-"""feature_plots.py - feature analysis figures (TASKS_Baig step 9).
-
-Outputs in results/baig/:
-  features_boxplots.png   - per-class boxplots of ZCR, RMS, energy, MFCC 1-4
-  examples_per_class.png  - one example per class: waveform + log-mel + MFCC
-
-Reads data/features/{train,val,test}.mat (produced by build_features.py /
-build_features.m). Run after building features.
-
-Usage:
-    python baig/py/feature_plots.py
-"""
+"""feature_plots.py - feature analysis figures (TASKS_Baig step 9)."""
 import argparse, os, sys
 import numpy as np
 from scipy.io import loadmat
@@ -87,10 +76,7 @@ def boxplots(data, out):
 
 
 def examples(clips_root, out, n_frames_show=64):
-    """One example per class, processed through the real pipeline:
-    waveform + log-mel spectrogram + the 13 MFCC series, all from the
-    same clip. This is exactly the "waveform + spectrogram + MFCC image
-    per class" figure the brief asks for."""
+    """One example per class, processed through the real pipeline: waveform + log-mel spectrogram + the 13 MFCC series, all from the same clip."""
     def load_wav(path):
         import wave
         with wave.open(path, 'rb') as w:

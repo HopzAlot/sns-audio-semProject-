@@ -1,9 +1,4 @@
-"""Convert report/baig_section.md -> report/baig.docx (regeneratable by anyone).
-
-Handles: #/##/### headings, bullets, numbered lists, tables, bold/inline-code,
-and strips $...$ math (docx keeps the plain text; the .md is the math source).
-Usage: python baig/py/make_docx.py [md_path] [docx_path]
-"""
+"""Convert report/baig_section.md -> report/baig.docx (regeneratable by anyone)."""
 import os
 import re
 import sys

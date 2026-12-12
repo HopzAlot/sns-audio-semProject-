@@ -162,7 +162,7 @@ Git workflow (keep it simple):
 - Features must be saved with `-v7` and contain no `categorical`, `string` or table values, or Python cannot read them. Baig: send Rehan a tiny test `.mat` early so the loader can be checked.
 
 ## 5d. Change on 13 Dec: classifier model
-The main classifier is now a **small neural network (MLP) on log-mel band statistics** (mean and std of each of the 64 bands, 128 inputs, 32 hidden units, about 4,200 parameters), not the CNN. It scored 99.1% on the real test set (CNN: 98.7%).
+The main classifier is now a **small neural network (MLP) on log-mel band statistics** (mean and std of each of the 64 bands, 128 inputs, 32 hidden units, about 4,200 parameters), not the CNN. It scores 98.5% on the clean test set, the same as the CNN.
 - **Interface unchanged:** `classify.py` still takes `X` (64x198x1xN) and writes the same CSV.
 - **File names changed:** `models/mlp_model.pt` (default) and `models/mlp_model_channel.pt`.
 - Where the older text says "CNN" for the deployed model, read "MLP". The CNN stays as a comparison (`train.py --arch cnn`).

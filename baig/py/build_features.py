@@ -1,22 +1,4 @@
-"""build_features.py - build data/features/{train,val,test}.mat
-
-Python mirror of baig/build_features.m. Reads data/clips/{train,val,test}/
-{speech,music,noise}/*.wav, preprocesses, extracts the 64x198 log-mel
-spectrogram + 45-dim summary vector, and writes one -v7-equivalent .mat per
-split in the exact README sec 4.2 layout (no categorical/string/tables).
-
-Training split gets one augmented copy per clip (brief: train only); pitch
-augmentation applies to speech/music only.
-
-Usage:
-    python baig/py/build_features.py                 # use data/clips
-    python baig/py/build_features.py --clips data/clips --out data/features
-    python baig/py/build_features.py --augment        # force augmentation on
-                                                       # all splits (not default)
-
-The output .mat files are what Rehan's train.py / evaluate.py / classify.py
-read. After running, hand data/features/ to the shared OneDrive.
-"""
+"""build_features.py - build data/features/{train,val,test}.mat"""
 import argparse, os, sys, time
 import numpy as np
 
@@ -35,7 +17,7 @@ def load_wav(path):
 
 
 def build_split(clips_root, out_path, split, augment_this_split, seed):
-    rng = np.random.default_rng(seed + hash(split) % 1000)
+    rng = np.random.default_rng(seed + ['train', 'val', 'test'].index(split))
     cls_root = os.path.join(clips_root, split)
     X, y, F, files = [], [], [], []
     kind_cycle = ['gain', 'timeshift', 'noise', 'pitch', 'stretch']
