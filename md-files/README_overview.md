@@ -34,7 +34,7 @@ Each part can be built from day 1 without waiting on anyone, using the stand-ins
 | Language | Python (PyTorch) | MATLAB | MATLAB |
 | Brief components covered | 4 (Audio Classification) | 1 (Lit review), 2 (Data collection & preprocessing) | 3 (Pitch detection), 5 (Testing & evaluation), 6 (Demo + report compile) |
 | Main code | `rehan/` CNN design, training, evaluation, `classify.py` CLI | `baig/` dataset build, filters, augmentation, ZCR/RMS/energy/MFCC/log-mel | `shammas/` pitch detection (3 methods), pitch shifting (2 methods), channel models, MATLAB→Python bridge, robustness tests, demo |
-| Delivers to others | `models/cnn_model.pt`, `rehan/classify.py`, `rehan/requirements.txt` | `data/clips/`, `data/features/*.mat`, `extract_logmel.m`, `preprocess_audio.m`, demo sample wavs | `apply_channel.m`, `shift_pitch.m`, `classify_audio.m` (bridge), `train_channel.mat`, robustness results, demo |
+| Delivers to others | `models/mlp_model.pt`, `rehan/classify.py`, `rehan/requirements.txt` | `data/clips/`, `data/features/*.mat`, `extract_logmel.m`, `preprocess_audio.m`, demo sample wavs | `apply_channel.m`, `shift_pitch.m`, `classify_audio.m` (bridge), `train_channel.mat`, robustness results, demo |
 | Stand-in until real input arrives | Synthetic speech/music/noise spectrograms made in Python | none needed (first in chain) | `classify.py --dummy` (Rehan ships it Thu) or `classify_audio_stub.m` |
 | Report sections | CNN theory, architecture, training, results, confusion matrix | Literature review, dataset, filtering, features | Pitch methods + comparison, noise models + robustness results, conclusion; **compiles final report** |
 
@@ -107,7 +107,7 @@ y          = apply_channel(x, model, snrdB, p)     % [Shammas] model: 'awgn','ra
 
 ```text
 # ---- Python CLI ---- [Rehan]
-python rehan/classify.py --in <specs.mat> --out <preds.csv> [--model models/cnn_model.pt] [--dummy]
+python rehan/classify.py --in <specs.mat> --out <preds.csv> [--model models/mlp_model.pt] [--dummy]
   <specs.mat> : variable X, 64x198x1xN single (same layout as feature files; y optional)
   <preds.csv> : header  idx,label,p_speech,p_music,p_noise   (idx 1-based, label = speech|music|noise)
   --dummy     : ignores the model, returns fixed fake scores (lets the bridge be tested before the model exists)
@@ -132,7 +132,7 @@ sns-audio/
                          classify_audio_stub, run_robustness, make_channel_trainset
   rehan/                 Python: requirements.txt, classify.py, train.py, evaluate.py, make_synthetic.py,
                          sns_cnn/ (config.py, model.py, data.py)
-  models/                cnn_model.pt (+ cnn_model_channel.pt)   only Rehan writes here (small, ~100 KB, committed)
+  models/                mlp_model.pt (+ mlp_model_channel.pt)   only Rehan writes here (small, ~100 KB, committed)
   demo/                  run_demo.m (Shammas), samples/*.wav (Baig, 2 per class)
   results/baig/  results/rehan/  results/shammas/       figures (.png) and tables (.csv), each writes only their own
   report/                baig.docx, rehan.docx, shammas.docx (own sections), final/ (Shammas only)
@@ -161,6 +161,12 @@ Git workflow (keep it simple):
 - In `preds.csv` the `label` column is **text** (`speech`, `music` or `noise`), not a number. `classify_batch.m` must read it as a string and map it with `cfg.classes`.
 - Features must be saved with `-v7` and contain no `categorical`, `string` or table values, or Python cannot read them. Baig: send Rehan a tiny test `.mat` early so the loader can be checked.
 
+## 5d. Change on 13 Dec: classifier model
+The main classifier is now a **small neural network (MLP) on log-mel band statistics** (mean and std of each of the 64 bands, 128 inputs, 32 hidden units, about 4,200 parameters), not the CNN. It scored 99.1% on the real test set (CNN: 98.7%).
+- **Interface unchanged:** `classify.py` still takes `X` (64x198x1xN) and writes the same CSV.
+- **File names changed:** `models/mlp_model.pt` (default) and `models/mlp_model_channel.pt`.
+- Where the older text says "CNN" for the deployed model, read "MLP". The CNN stays as a comparison (`train.py --arch cnn`).
+
 ## 6. Timeline (today is Wed 9 Dec)
 
 | Date | Rehan | Baig | Shammas | Group checkpoint |
@@ -168,8 +174,8 @@ Git workflow (keep it simple):
 | **Wed 9 Dec** | Create repo + layout + `sns_config.m`; Python env; synthetic data generator | Download datasets; write `preprocess_audio` | Write `apply_channel`, `classify_audio_stub`; install Python + torch from `rehan/requirements.txt` | Agree on this README tonight |
 | **Thu 10 Dec** | CNN training on synthetic data; **ship `classify.py --dummy`** | Clips cut + split; filters done | Pitch detection, 3 methods; bridge `classify_batch.m` tested against `--dummy` | **Bridge works end to end** |
 | **Fri 11 Dec** | Eval script (confusion matrix); `classify.py` real mode | `extract_logmel`, `extract_features`, augmentation; **deliver `features/*.mat` by 11 PM** | Pitch shifting, 2 methods; pitch-method comparison figure | **Hand-off 1: features** |
-| **Sat 12 Dec** | Train on real data; tune; **deliver `cnn_model.pt` by 8 PM** | Lit review + dataset/features report sections | Robustness harness on dummy; demo script; **`train_channel.mat` by 11 PM** | **Hand-off 2: model** |
-| **Sun 13 Dec** | Retrain on `train_channel.mat` → `cnn_model_channel.pt` by 2 PM; CNN report section | Feature distribution figures | Robustness runs for both models (AWGN/Rayleigh/Nakagami × SNR); results section | |
+| **Sat 12 Dec** | Train on real data; tune; **deliver `mlp_model.pt` by 8 PM** | Lit review + dataset/features report sections | Robustness harness on dummy; demo script; **`train_channel.mat` by 11 PM** | **Hand-off 2: model** |
+| **Sun 13 Dec** | Retrain on `train_channel.mat` → `mlp_model_channel.pt` by 2 PM; CNN report section | Feature distribution figures | Robustness runs for both models (AWGN/Rayleigh/Nakagami × SNR); results section | |
 | **Mon 14 Dec** | Review report; **viva cross-teach session (2 h, all three)** | same | Compile final report; print | **Freeze code 6 PM** |
 | **Tue 15 Dec** | Zip repo (+ README on how to run), upload LMS, submit hard copy | | | **Submit** |
 

@@ -18,8 +18,8 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
 |---|---|---|
 | `rehan/requirements.txt` (so Shammas can install the same env) | Shammas | **Wed 9 Dec** |
 | `rehan/classify.py --dummy` working (CLI contract in README §4.3) | Shammas (bridge testing) | **Thu 10 Dec** |
-| `models/cnn_model.pt` + `classify.py` real mode | Shammas (robustness, demo) | **Sat 12 Dec, 8 PM** |
-| `models/cnn_model_channel.pt` | Shammas | Sun 13 Dec, 2 PM |
+| `models/mlp_model.pt` + `classify.py` real mode | Shammas (robustness, demo) | **Sat 12 Dec, 8 PM** |
+| `models/mlp_model_channel.pt` | Shammas | Sun 13 Dec, 2 PM |
 | `results/rehan/*.png`, `cnn_metrics.csv` | Report | Sun 13 Dec |
 
 ## Steps
@@ -42,11 +42,11 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
    AdaptiveAvgPool2d(1) → Dropout 0.3 → Linear 64→3   (softmax in loss / at inference)
    ```
    Small on purpose: ~25k parameters, trains in minutes on CPU.
-7. **Thu 10 – Fri 11: `train.py`**: Adam lr 1e-3, batch 32, up to 30 epochs, `CrossEntropyLoss`, early stopping on val loss (patience 5), save the best checkpoint `{state_dict, mean, std, classes, config}` to `models/cnn_model.pt`. Fix the random seed. Save train/val loss and accuracy curves to `results/rehan/cnn_training.png`.
+7. **Thu 10 – Fri 11: `train.py`**: Adam lr 1e-3, batch 32, up to 30 epochs, `CrossEntropyLoss`, early stopping on val loss (patience 5), save the best checkpoint `{state_dict, mean, std, classes, config}` to `models/mlp_model.pt`. Fix the random seed. Save train/val loss and accuracy curves to `results/rehan/cnn_training.png`.
 8. **Fri 11: `evaluate.py`** on `test.mat`: accuracy, per-class precision/recall/F1 (`sklearn.metrics.classification_report`), confusion matrix figure, `results/rehan/cnn_metrics.csv`.
 9. **Fri 11: `classify.py` real mode**: load checkpoint, normalise, softmax, write CSV, batch internally (e.g. 256 at a time). Run it on `test.mat` and check the accuracy matches `evaluate.py`.
-10. **Sat 12: retrain on Baig's real features.** Tune if needed (more filters, SpecAugment-style time/frequency masking, class weights if classes are unbalanced). Freeze by 8 PM, commit `models/cnn_model.pt`, merge to `main`, tell the group.
-11. **Sun 13 morning: robustness experiment**: retrain on `train_channel.mat` (Shammas's fading + noise version of the training set) → `models/cnn_model_channel.pt`. Shammas's harness runs both models across SNRs; you write up "clean-trained vs channel-trained" in your report section.
+10. **Sat 12: retrain on Baig's real features.** Tune if needed (more filters, SpecAugment-style time/frequency masking, class weights if classes are unbalanced). Freeze by 8 PM, commit `models/mlp_model.pt`, merge to `main`, tell the group.
+11. **Sun 13 morning: robustness experiment**: retrain on `train_channel.mat` (Shammas's fading + noise version of the training set) → `models/mlp_model_channel.pt`. Shammas's harness runs both models across SNRs; you write up "clean-trained vs channel-trained" in your report section.
 12. **Sun 13: optional baseline** (1 h, good for the report): `sklearn` SVM or MLP on Baig's 45-dim handcrafted vector `F`, so the report can compare "CNN on log-mel vs classifier on handcrafted features".
 13. **Sun 13: write your report sections** (~4-6 pages): CNN theory (convolution as learned 2-D filtering, pooling, softmax, cross-entropy), why log-mel input, architecture table, training setup, learning curves, test confusion matrix, per-class metrics, discussion of confusions, channel-training result, and a short "system design" paragraph on the MATLAB↔Python split.
 14. **Tue 15: zip the repo and upload to LMS**, with a short "how to run" section in the README (MATLAB path setup + `pip install -r rehan/requirements.txt`).
@@ -54,7 +54,7 @@ Key rule: **you never compute spectrograms from audio for real data.** Baig's MA
 ## Deliverables checklist
 - [ ] GitHub repo + layout + `common/sns_config.m`, shared OneDrive `data/` folder
 - [ ] `rehan/requirements.txt`, `make_synthetic.py`, `sns_cnn/{config,data,model}.py`, `train.py`, `evaluate.py`, `classify.py`
-- [ ] `models/cnn_model.pt`, `models/cnn_model_channel.pt`
+- [ ] `models/mlp_model.pt`, `models/mlp_model_channel.pt`
 - [ ] `results/rehan/cnn_training.png`, `cnn_confusion.png`, `cnn_metrics.csv`
 - [ ] Report sections handed to Shammas by Sun 13 Dec night
 

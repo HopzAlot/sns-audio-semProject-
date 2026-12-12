@@ -1,4 +1,4 @@
-"""python rehan/evaluate.py [--test test.mat] [--model models/cnn_model.pt] [--tag cnn]"""
+"""python rehan/evaluate.py [--test test.mat] [--model models/mlp_model.pt] [--tag mlp]"""
 import argparse, os, sys
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -12,8 +12,8 @@ from classify import predict
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--test', default=os.path.join(ROOT, 'data', 'features', 'test.mat'))
-    ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'cnn_model.pt'))
-    ap.add_argument('--tag', default='cnn'); ap.add_argument('--outdir', default=os.path.join(ROOT, 'results', 'rehan'))
+    ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'mlp_model.pt'))
+    ap.add_argument('--tag', default='mlp'); ap.add_argument('--outdir', default=os.path.join(ROOT, 'results', 'rehan'))
     a = ap.parse_args()
     X, y, _ = load_split(a.test); pred = predict(X, a.model).argmax(1)
     print(classification_report(y, pred, target_names=CLASSES, digits=4))

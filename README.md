@@ -10,8 +10,8 @@ Full spec, shared interfaces and timeline: [`md-files/README_overview.md`](md-fi
 common/    sns_config.m (shared parameters)
 baig/      MATLAB: preprocessing, features, augmentation
 shammas/   MATLAB: pitch, channel models, bridge, robustness, demo
-rehan/     Python: CNN (sns_cnn/, train.py, evaluate.py, classify.py, make_synthetic.py)
-models/    trained checkpoints (cnn_model.pt, cnn_model_channel.pt)
+rehan/     Python: band-statistics MLP, CNN for comparison (sns_cnn/, train.py, evaluate.py, classify.py, make_synthetic.py)
+models/    trained checkpoints (mlp_model.pt, mlp_model_channel.pt)
 results/   figures and tables, one subfolder per person
 demo/ report/ md-files/
 data/      NOT in git: shared OneDrive folder, link in the group WhatsApp chat (clips + features/*.mat)
@@ -28,7 +28,7 @@ cfg = sns_config();
 setenv('SNS_PYTHON', fullfile(root,'rehan','.venv','bin','python'));   % Windows: rehan\.venv\Scripts\python.exe
 ```
 
-### 2. Python setup (CNN)
+### 2. Python setup (classifier)
 ```bash
 cd sns-audio
 python3 -m venv rehan/.venv
@@ -46,14 +46,14 @@ python rehan/make_synthetic.py            # writes data/features/{train,val,test
 
 ### 4. Train, evaluate, classify
 ```bash
-python rehan/train.py                     # -> models/cnn_model.pt, results/rehan/cnn_training.png
-python rehan/evaluate.py                  # -> results/rehan/cnn_metrics.csv, cnn_confusion.png
-python rehan/train.py --train data/features/train_channel.mat --out models/cnn_model_channel.pt \
-       --plot results/rehan/cnn_channel_training.png        # channel-trained model
-python rehan/evaluate.py --model models/cnn_model_channel.pt --tag cnn_channel
+python rehan/train.py                     # -> models/mlp_model.pt, results/rehan/mlp_training.png
+python rehan/evaluate.py                  # -> results/rehan/mlp_metrics.csv, mlp_confusion.png
+python rehan/train.py --train data/features/train_channel.mat --out models/mlp_model_channel.pt \
+       --plot results/rehan/mlp_channel_training.png        # channel-trained model
+python rehan/evaluate.py --model models/mlp_model_channel.pt --tag mlp_channel
 
 # command-line tool used by MATLAB (classify_batch.m)
-python rehan/classify.py --in specs.mat --out preds.csv [--model models/cnn_model.pt] [--dummy]
+python rehan/classify.py --in specs.mat --out preds.csv [--model models/mlp_model.pt] [--dummy]
 ```
 `specs.mat` needs a variable `X` (64x198x1xN single). `preds.csv` has header `idx,label,p_speech,p_music,p_noise` with label = `speech|music|noise`. `--dummy` returns fixed fake scores without needing a model.
 
