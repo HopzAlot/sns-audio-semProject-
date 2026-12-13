@@ -8,7 +8,7 @@ from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 for p in ('rehan', 'baig/py', 'shammas'):
     sys.path.insert(0, os.path.join(ROOT, p))
-import sns_baig, logmel_fit
+import sns_baig
 from apply_channel import apply_channel
 from classify import predict
 
@@ -36,7 +36,7 @@ rows, conf = [], {}
 rng = np.random.default_rng(a.seed)
 for cname, cm, p in channels:
     for snr in snrs:
-        X = np.stack([logmel_fit.extract_logmel(apply_channel(x, cm, snr, {**p, 'blockLen': 320}, rng))
+        X = np.stack([sns_baig.extract_logmel(apply_channel(x, cm, snr, {**p, 'blockLen': 320}, rng))
                       for x in clips])[:, None]
         for m in models:
             pred = predict(X, os.path.join(ROOT, 'models', m + '.pt')).argmax(1)

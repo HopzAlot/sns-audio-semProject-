@@ -8,7 +8,6 @@ sys.path.insert(0, os.path.join(ROOT, 'baig', 'py'))
 sys.path.insert(0, os.path.join(ROOT, 'shammas'))
 import sns_baig
 from apply_channel import apply_channel
-import logmel_fit as lm
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--reps', type=int, default=2)
@@ -35,7 +34,7 @@ diffs = []
 for i in idx:
     x = load(files[i])
     if x is None: continue
-    diffs.append(np.abs(lm.extract_logmel(x) - d['X'][:, :, 0, i]).max())
+    diffs.append(np.abs(sns_baig.extract_logmel(x) - d['X'][:, :, 0, i]).max())
     if len(diffs) == 5: break
 print('CHECK max |mine - stored| per clip:', np.round(diffs, 5), '(want ~0)')
 
@@ -49,7 +48,7 @@ for n, i in enumerate(idx):
         snr = rng.uniform(0, 20)
         p = {'m': rng.uniform(0.5, 4.0), 'blockLen': 320}
         xc = apply_channel(x, model, snr, p, rng)
-        Xs.append(lm.extract_logmel(xc))
+        Xs.append(sns_baig.extract_logmel(xc))
         ys.append(y[i]); fs.append(files[i] + f'_ch{r}')
     if n % 300 == 0:
         print(f'  {n}/{len(idx)}')

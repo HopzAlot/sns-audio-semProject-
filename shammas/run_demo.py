@@ -7,7 +7,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..'))
 for p in ('rehan', 'baig/py', 'shammas'):
     sys.path.insert(0, os.path.join(ROOT, p))
-import sns_baig, logmel_fit
+import sns_baig
 from apply_channel import apply_channel
 from detect_pitch import detect_pitch
 from classify import predict
@@ -20,7 +20,7 @@ ap.add_argument('--play', action='store_true', help='play audio (Windows)')
 a = ap.parse_args()
 
 def classify(x):
-    p = predict(logmel_fit.extract_logmel(x)[None, None], a.model)[0]
+    p = predict(sns_baig.extract_logmel(x)[None, None], a.model)[0]
     return CLASSES[int(p.argmax())], p
 
 def read(path):
