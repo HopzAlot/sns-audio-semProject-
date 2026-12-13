@@ -1,8 +1,8 @@
-"""Python mirror of Baig's MATLAB front-end."""
+"""Preprocessing, features and augmentation."""
 from __future__ import annotations
 import numpy as np
 
-# ---- shared config (mirror of common/sns_config.m) --------------------------
+# ---- shared config --------------------------
 FS       = 16000
 CLIP_SEC = 2.0
 CLIP_LEN = 32000
@@ -19,7 +19,7 @@ def _n_frames(length: int = CLIP_LEN) -> int:
     return 1 + ((length - WIN_LEN) // HOP_LEN)
 
 
-# ---- mel filterbank (mirror of dsp/melbank.m) --------------------------------
+# ---- mel filterbank --------------------------------
 def melbank(fs: int = FS, nfft: int = NFFT, n_mels: int = N_MELS,
             f_min: float = 0.0, f_max: float | None = None) -> np.ndarray:
     if f_max is None:
@@ -28,7 +28,7 @@ def melbank(fs: int = FS, nfft: int = NFFT, n_mels: int = N_MELS,
     f = np.arange(nF) * (fs / nfft)
 
     hz2mel = lambda x: 2595.0 * np.log10(1.0 + x / 700.0)
-    mel = hz2mel(np.linspace(hz2mel(f_min), hz2mel(f_max), n_mels + 2))
+    mel = np.linspace(hz2mel(f_min), hz2mel(f_max), n_mels + 2)
     pts = 700.0 * (np.power(10.0, mel / 2595.0) - 1.0)
 
     M = np.zeros((n_mels, nF))
@@ -61,7 +61,7 @@ def _power_spectrogram(x: np.ndarray, n_fft: int = NFFT,
     return P.T                          # (nF, nT)
 
 
-# ---- log-mel spectrogram (mirror of extract_logmel.m) ------------------------
+# ---- log-mel spectrogram  ------------------------
 def extract_logmel(x: np.ndarray, n_mels: int = N_MELS,
                    n_fft: int = NFFT, win_len: int = WIN_LEN,
                    hop_len: int = HOP_LEN, fs: int = FS) -> np.ndarray:
@@ -71,7 +71,7 @@ def extract_logmel(x: np.ndarray, n_mels: int = N_MELS,
     return np.log(M @ P + 1e-6).astype(np.float32)     # nMels x 198
 
 
-# ---- hand-crafted features (mirror of extract_features.m + mfcc_extract.m) ---
+# ---- hand-crafted features  ---
 def _mfcc_chain(x: np.ndarray, n_mfcc: int = N_MFCC, n_mels: int = N_MELS,
                 n_fft: int = NFFT, win_len: int = WIN_LEN,
                 hop_len: int = HOP_LEN, fs: int = FS):
@@ -122,7 +122,7 @@ def extract_features(x: np.ndarray) -> dict:
     return f
 
 
-# ---- pre-processing (mirror of preprocess_audio.m) --------------------------
+# ---- pre-processing  --------------------------
 def preprocess(x: np.ndarray, fs_in: int, fs: int = FS) -> np.ndarray:
     x = np.asarray(x, dtype=np.float64)
     if x.ndim == 3:
@@ -171,7 +171,7 @@ def _resample_poly(x: np.ndarray, dst: int, src: int) -> np.ndarray:
 
 
 def _bandpass(x: np.ndarray, fs: int, lo: float, hi: float, order: int) -> np.ndarray:
-    """4th-order Butterworth band-pass, forward+backward (zero phase), mirrors MATLAB `filtfilt(butter(4, ...))`."""
+    """4th-order Butterworth band-pass, forward+backward (zero phase)."""
     try:
         from scipy.signal import butter, filtfilt
         b, a = butter(order, [lo, hi], btype='bandpass', fs=fs)
@@ -197,7 +197,7 @@ def preprocess_full(x: np.ndarray, fs_in: int, fs: int = FS) -> np.ndarray:
     return 0.95 * x / (np.max(np.abs(x)) + 1e-12)
 
 
-# ---- augmentation (mirror of augment_audio.m) --------------------------------
+# ---- augmentation --------------------------------
 def augment(x: np.ndarray, kind: str, rng: np.random.Generator) -> np.ndarray:
     x = np.asarray(x, dtype=np.float64)
     if kind == 'gain':
@@ -212,9 +212,8 @@ def augment(x: np.ndarray, kind: str, rng: np.random.Generator) -> np.ndarray:
         pn = ps / 10.0 ** (snr / 10.0)
         xa = x + np.sqrt(pn) * rng.standard_normal(x.size)
     elif kind == 'stretch':
-        rate = rng.uniform(0.9, 1.1)          # time-scale factor (matches
-        xa = _time_stretch(x, rate)           # MATLAB: duration ~ rate*N,
-                                              # pitch shifts by 1/rate)
+        rate = rng.uniform(0.9, 1.1)          # time-scale factor 
+        xa = _time_stretch(x, rate)  # pitch shifts by 1/rate
     elif kind == 'pitch':
         st = int(rng.choice([-2, 2]))
         xa = _pitch_shift_resample(x, st)
@@ -232,7 +231,6 @@ def augment(x: np.ndarray, kind: str, rng: np.random.Generator) -> np.ndarray:
 
 
 def _time_stretch(x: np.ndarray, rate: float) -> np.ndarray:
-    # resample-based time-stretch (matches MATLAB's resample(x,100,round(100/rate))):
     # duration scales ~ rate, pitch shifts ~ 1/rate.
     from scipy.signal import resample_poly
     L = 100
@@ -251,10 +249,10 @@ def _pitch_shift_resample(x: np.ndarray, semitones: int) -> np.ndarray:
 
 # ---- framing helper ----------------------------------------------------------
 def _hamming(n: int) -> np.ndarray:
-    return np.hamming(n + 1)[:-1]       # periodic, as MATLAB hamming(n,'periodic')
+    return np.hamming(n + 1)[:-1]       # periodic
 
 
-# ---- 45-dim summary vector names (mirror of build_features.m) ---------------
+# ---- 45-dim summary vector names  ---------------
 FEAT_NAMES = (
     ['zcr_mean', 'zcr_std', 'rms_mean', 'rms_std', 'energy_mean', 'energy_std']
     + [f'mfcc{i+1}_mean' for i in range(13)]
@@ -288,6 +286,5 @@ def save_split(path: str, payload: dict) -> None:
     from scipy.io import savemat
     import os
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    # -v7 equivalent (default 7.3 in scipy.io) so MATLAB and loadmat both
-    # read it, and cell-of-char survives as a cellstr.
+    # plain arrays only, so loadmat reads it back
     savemat(path, payload, do_compression=False)

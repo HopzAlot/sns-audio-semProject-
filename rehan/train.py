@@ -1,5 +1,6 @@
-"""python rehan/train.py [--arch mlp|cnn] [--train train.mat] [--out models/mlp_model.pt]"""
+"""python rehan/train.py [--arch mlp|cnn] [--train a.mat b.mat ...] [--out models/mlp_model.pt]"""
 import argparse, os, sys
+import numpy as np
 import numpy as np, torch, torch.nn as nn
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     f = os.path.join(ROOT, 'data', 'features')
     ap.add_argument('--arch', choices=list(MODELS), default='mlp')
-    ap.add_argument('--train', default=os.path.join(f, 'train.mat')); ap.add_argument('--val', default=os.path.join(f, 'val.mat'))
+    ap.add_argument('--train', nargs='+', default=[os.path.join(f, 'train.mat')]); ap.add_argument('--val', default=os.path.join(f, 'val.mat'))
     ap.add_argument('--out', help='default models/<arch>_model.pt')
     ap.add_argument('--plot', help='default results/rehan/<arch>_training.png')
     ap.add_argument('--epochs', type=int, help='default 200 (mlp) / 30 (cnn)')
@@ -39,7 +40,8 @@ def main():
     a.patience = a.patience or (20 if a.arch == 'mlp' else 5)
     torch.manual_seed(a.seed)
     cls = MODELS[a.arch]
-    Xtr, ytr, _ = load_split(a.train); Xva, yva, _ = load_split(a.val)
+    parts = [load_split(p) for p in a.train]
+    Xtr, ytr = (np.concatenate([p[i] for p in parts]) for i in (0, 1)); Xva, yva, _ = load_split(a.val)
     Xtr = cls.prepare(torch.from_numpy(Xtr)); Xva = cls.prepare(torch.from_numpy(Xva))
     ytr, yva = torch.from_numpy(ytr), torch.from_numpy(yva)
     # normalise with TRAINING-set statistics only: per feature (mlp) or per mel band (cnn)

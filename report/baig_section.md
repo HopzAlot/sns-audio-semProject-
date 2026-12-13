@@ -58,7 +58,7 @@ The noise class is the smallest: the UrbanSound8K noise subset available via the
 
 ## 3. Preprocessing Chain
 
-Every raw audio recording passes through a deterministic MATLAB/Python preprocessing function (`preprocess_audio.m`) before feature extraction:
+Every raw audio recording passes through a deterministic Python preprocessing function (`preprocess` in `sns_baig.py`) before feature extraction:
 1. **Monaural Conversion:** Stereo channels are averaged to form a single mono stream: $x_{\text{mono}}(n) = \frac{x_L(n) + x_R(n)}{2}$.
 2. **Resampling:** Resampled to exactly **16 kHz** using an anti-aliasing polyphase FIR filter (Nyquist frequency 8 kHz).
 3. **Band-pass Filtering:** A **4th-order Butterworth band-pass filter (50 Hz – 7.5 kHz)** implemented with zero-phase forward-backward filtering (`filtfilt`). The 50 Hz lower cutoff removes AC hum, DC offset, and wind rumble; the 7.5 kHz upper cutoff removes inaudible ultrasonic artifacts while preserving speech and music detail below the 8 kHz Nyquist limit.
@@ -76,7 +76,7 @@ For baseline analysis and comparison, each clip is summarized into a 45-dimensio
 - **MFCC Statistics:** Mean and standard deviation of the 13 MFCC coefficients (26 features) + mean of the 13 delta-MFCCs (13 features). Total: $6 + 26 + 13 = 45$ features.
 
 ### 4.2 Log-Mel Spectrograms ($X \in \mathbb{R}^{64 \times 198 \times 1 \times N}$)
-The primary input to Rehan's MLP classifier is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without MATLAB-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
+The primary input to Rehan's MLP classifier is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without language-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
 
 ### 4.3 Data Augmentation (Training Split Only)
 To prevent overfitting, the training split is augmented with 1 copy per clip using randomized transformations:

@@ -1,6 +1,5 @@
 data/
 tmp/
-*.asv
 __pycache__/
 .venv/
 *.pyc
