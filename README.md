@@ -48,7 +48,7 @@ python rehan/make_synthetic.py            # writes data/features/{train,val,test
 ```bash
 python rehan/train.py                     # -> models/mlp_model.pt, results/rehan/mlp_training.png
 python rehan/evaluate.py                  # -> results/rehan/mlp_metrics.csv, mlp_confusion.png
-python rehan/train.py --train data/features/train_channel.mat --out models/mlp_model_channel.pt \
+python rehan/train.py --train data/features/train.mat data/features/train_channel.mat --out models/mlp_model_channel.pt \
        --plot results/rehan/mlp_channel_training.png        # channel-trained model
 python rehan/evaluate.py --model models/mlp_model_channel.pt --tag mlp_channel
 

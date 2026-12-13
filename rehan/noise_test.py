@@ -4,9 +4,8 @@ import numpy as np
 from scipy.io import savemat
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path[:0] = [HERE, os.path.join(ROOT, 'baig', 'py'), os.path.join(ROOT, 'shammas')]
+sys.path[:0] = [HERE, os.path.join(ROOT, 'baig', 'py')]
 import sns_baig
-import logmel_fit   # matches the OneDrive features
 from classify import predict
 
 
@@ -22,7 +21,7 @@ def add_noise(x, snr, rng):
 
 
 def spec(x):
-    return logmel_fit.extract_logmel(sns_baig.preprocess(x, 16000))
+    return sns_baig.extract_logmel(sns_baig.preprocess(x, 16000))
 
 
 def main():
