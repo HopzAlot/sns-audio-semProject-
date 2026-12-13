@@ -53,7 +53,7 @@ python rehan/train.py --train data/features/train.mat data/features/train_channe
 python rehan/evaluate.py --model models/mlp_model_channel.pt --tag mlp_channel
 
 # command-line tool used by MATLAB (classify_batch.m)
-python rehan/classify.py --in specs.mat --out preds.csv [--model models/mlp_model.pt] [--dummy]
+python rehan/classify.py --in specs.mat --out preds.csv [--model models/mlp_model_channel.pt] [--dummy]
 ```
 `specs.mat` needs a variable `X` (64x198x1xN single). `preds.csv` has header `idx,label,p_speech,p_music,p_noise` with label = `speech|music|noise`. `--dummy` returns fixed fake scores without needing a model.
 

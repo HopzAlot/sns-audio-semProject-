@@ -1,4 +1,4 @@
-"""python rehan/classify.py --in <specs.mat> --out <preds.csv> [--model models/mlp_model.pt] [--dummy]
+"""python rehan/classify.py --in <specs.mat> --out <preds.csv> [--model models/mlp_model_channel.pt] [--dummy]
 CSV header: idx,label,p_speech,p_music,p_noise  (idx 1-based, label = speech|music|noise)"""
 import argparse, csv, os, sys
 import numpy as np
@@ -22,7 +22,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--in', dest='inp', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--model', default=os.path.join(HERE, '..', 'models', 'mlp_model.pt'))
+    ap.add_argument('--model', default=os.path.join(HERE, '..', 'models', 'mlp_model_channel.pt'))
     ap.add_argument('--dummy', action='store_true', help='fixed fake scores, no model needed')
     a = ap.parse_args()
     try:
