@@ -28,7 +28,7 @@ def melbank(fs: int = FS, nfft: int = NFFT, n_mels: int = N_MELS,
     f = np.arange(nF) * (fs / nfft)
 
     hz2mel = lambda x: 2595.0 * np.log10(1.0 + x / 700.0)
-    mel = hz2mel(np.linspace(hz2mel(f_min), hz2mel(f_max), n_mels + 2))
+    mel = np.linspace(hz2mel(f_min), hz2mel(f_max), n_mels + 2)
     pts = 700.0 * (np.power(10.0, mel / 2595.0) - 1.0)
 
     M = np.zeros((n_mels, nF))
