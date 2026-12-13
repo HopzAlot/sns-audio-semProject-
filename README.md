@@ -1,64 +1,53 @@
 # SNS Audio Classification: Speech / Music / Noise
 
 NUST CEME, Signals and Systems Lab (46-CE), Fall 2026. Group: Rehan, Baig, Shammas.
-Full spec, shared interfaces and timeline: [`md-files/README_overview.md`](md-files/README_overview.md). Per-person briefs are in `md-files/TASKS_*.md`.
-
-**Rule:** all signal processing runs in MATLAB. Python only sees 64x198 log-mel spectrograms in `.mat` files and returns predictions as CSV.
+Everything is in Python. Shared spec: [`md-files/README_overview.md`](md-files/README_overview.md). Per-person briefs: `md-files/TASKS_*.md`.
 
 ## Repo layout
 ```
-common/    sns_config.m (shared parameters)
-baig/      MATLAB: preprocessing, features, augmentation
-shammas/   MATLAB: pitch, channel models, bridge, robustness, demo
-rehan/     Python: band-statistics MLP, CNN for comparison (sns_cnn/, train.py, evaluate.py, classify.py, make_synthetic.py)
-models/    trained checkpoints (mlp_model.pt, mlp_model_channel.pt)
-results/   figures and tables, one subfolder per person
+baig/      data, preprocessing, features, augmentation (code in baig/py/)
+shammas/   pitch detection and shifting, channel models, robustness tests, demo
+rehan/     classifier: sns_cnn/, train.py, evaluate.py, classify.py, noise_test.py
+models/    mlp_model.pt (clean-trained), mlp_model_channel.pt (default)
+results/   figures and tables, one folder per person
 demo/ report/ md-files/
-data/      NOT in git: shared OneDrive folder, link in the group WhatsApp chat (clips + features/*.mat)
+data/      NOT in git: OneDrive folder, link in the group WhatsApp chat
 ```
 
-## How to run
+## How to run (from the repo root)
 
-### 1. MATLAB setup
-```matlab
-root = '/path/to/sns-audio';
-addpath(genpath(root)); rmpath(genpath(fullfile(root,'data')));   % keep data/ off the path
-cfg = sns_config();
-% tell MATLAB which Python has torch (set once, before starting MATLAB, or use setenv):
-setenv('SNS_PYTHON', fullfile(root,'rehan','.venv','bin','python'));   % Windows: rehan\.venv\Scripts\python.exe
-```
-
-### 2. Python setup (classifier)
+### 1. Setup
 ```bash
-cd sns-audio
 python3 -m venv rehan/.venv
 source rehan/.venv/bin/activate          # Windows: rehan\.venv\Scripts\activate
 pip install -r rehan/requirements.txt    # CPU torch is enough
 ```
-(If the pinned `torch` fails to install, use `pip install torch --index-url https://download.pytorch.org/whl/cpu` first.)
 
-### 3. Data
-Download `data/` from the shared OneDrive folder (the link was shared in the group's WhatsApp chat) into the repo root so that `data/features/{train,val,test}.mat` exist. Feature file format: see overview section 4.2.
-No real data yet? Make throwaway synthetic features:
+### 2. Data
+Download `data/` from OneDrive into the repo root. To rebuild features from `data/clips/`:
 ```bash
-python rehan/make_synthetic.py            # writes data/features/{train,val,test}.mat
+python baig/py/build_features.py         # data/features/{train,val,test}.mat
+python shammas/make_channel_trainset.py  # data/features/train_channel.mat
 ```
 
-### 4. Train, evaluate, classify
+### 3. Train and evaluate
 ```bash
-python rehan/train.py                     # -> models/mlp_model.pt, results/rehan/mlp_training.png
-python rehan/evaluate.py                  # -> results/rehan/mlp_metrics.csv, mlp_confusion.png
-python rehan/train.py --train data/features/train.mat data/features/train_channel.mat --out models/mlp_model_channel.pt \
-       --plot results/rehan/mlp_channel_training.png        # channel-trained model
+python rehan/train.py                                  # models/mlp_model.pt
+python rehan/train.py --train data/features/train.mat data/features/train_channel.mat \
+       --out models/mlp_model_channel.pt --plot results/rehan/mlp_channel_training.png
 python rehan/evaluate.py --model models/mlp_model_channel.pt --tag mlp_channel
+python rehan/noise_test.py                             # accuracy under white noise
+```
 
-# command-line tool used by MATLAB (classify_batch.m)
+### 4. Classify
+```bash
 python rehan/classify.py --in specs.mat --out preds.csv [--model models/mlp_model_channel.pt] [--dummy]
 ```
-`specs.mat` needs a variable `X` (64x198x1xN single). `preds.csv` has header `idx,label,p_speech,p_music,p_noise` with label = `speech|music|noise`. `--dummy` returns fixed fake scores without needing a model.
+`specs.mat` needs `X` (64x198x1xN float32). `preds.csv` header: `idx,label,p_speech,p_music,p_noise`.
+From Python: `from classify import predict` returns the three probabilities per clip.
 
-### 5. Git workflow and team rules
-- Always work on your own branch (`rehan`, `baig`, `shammas`); never commit straight to `main`.
-- Always pull before you start working (`git checkout main && git pull`, then merge `main` into your branch).
-- Never add an AI tool or agent as a co-author or contributor (no `Co-Authored-By` lines, no "generated with" lines).
-Work on your own branch (`rehan`, `baig`, `shammas`), touch only your own folders, open a pull request into `main` at each hand-off, and pull `main` before starting each day. Datasets and feature files stay on OneDrive, not in git.
+## Team rules
+- Work on your own branch (`rehan`, `baig`, `shammas`); never commit straight to `main`.
+- Pull before you start working.
+- Never add an AI tool or agent as a co-author or contributor.
+- Datasets and feature files stay on OneDrive, not in git.

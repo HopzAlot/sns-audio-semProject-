@@ -1,10 +1,10 @@
-"""Load MATLAB feature files."""
+"""Load .mat feature files."""
 import numpy as np
 from scipy.io import loadmat
 
 
 def load_specs(path):
-    """X from a .mat -> float32 (N,1,64,198). Handles MATLAB dropping trailing singleton dims."""
+    """X from a .mat -> float32 (N,1,64,198). Handles dropped trailing singleton dims."""
     X = np.asarray(loadmat(path)['X'], dtype=np.float32)
     if X.ndim == 2:
         X = X[:, :, None, None]
