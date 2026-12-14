@@ -58,3 +58,14 @@ python report/make_final.py                           # report/final/SNS_report.
 - Pull before you start working.
 - Never add an AI tool or agent as a co-author or contributor.
 - Datasets and feature files stay on OneDrive, not in git.
+
+## Own microphone
+
+Put recordings in `data/own/` as `{speech,music,noise}_train*.wav` and `{class}_test.wav`, then:
+
+```bash
+python rehan/add_mic_data.py
+python rehan/train.py --train data/features/train.mat data/features/train_channel.mat data/features/train_mic.mat --val data/features/val_mic.mat --seed 1 --out models/mlp_model_mic.pt --plot results/rehan/mlp_mic_training.png
+python rehan/test_mic.py
+python demo/classify_wav.py --mic my_file.wav
+```

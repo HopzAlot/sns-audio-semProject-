@@ -17,7 +17,7 @@ Every clip goes through the same chain. The audio is resampled and band-pass fil
 | baig/py | data collection, preprocessing, filters, features, augmentation |
 | shammas | pitch detection and shifting, channel models, robustness tests, demo |
 | rehan | classifier, training, evaluation, command-line tool |
-| models | trained networks: mlp_model.pt and mlp_model_channel.pt |
+| models | trained networks: mlp_model.pt, mlp_model_channel.pt and mlp_model_mic.pt |
 | results | figures and tables produced by the scripts |
 
 All code is written in Python with NumPy, SciPy, PyTorch, scikit-learn and Matplotlib.
@@ -317,6 +317,18 @@ The network labels 445 of 455 unseen clips correctly, an accuracy of 97.8%. Prec
 
 The convolutional network slides small learned filters over the spectrogram, a two-dimensional form of the convolution sum, and pools the results. It can use patterns in time, and it was the most accurate on clean audio. We chose the band-statistics network because it has about five times fewer parameters, trains quickly and can be explained completely, and we accepted a loss of 1.5 percentage points. The handcrafted features do worst because 45 numbers keep less of the spectrum than 128 band statistics.
 
+## A test with our own microphone
+The 455 test clips come from the same datasets as the training clips. To see what happens outside them, we recorded speech, music (played from a phone) and noise on a laptop microphone, and kept a separate 30 s recording of each class, 15 clips, for testing. Both networks above failed: they labelled every speech clip as music and every music clip as noise.
+
+We then recorded about 2 minutes of speech, 7 minutes of music and 2 minutes of noise for training. These clips were added to the public training data, repeated so that the three classes had equal weight, both plain and passed through random channels.
+
+| Network | Speech | Music | Noise | Total | Public test set |
+|---|---|---|---|---|---|
+| channel-trained | 0/15 | 0/15 | 15/15 | 15/45 | 98.0% |
+| with microphone data | 14/15 | 8/15 | 9/15 | 31/45 | 96.0% |
+
+The old network's noise score is not a real success, since it also called the music noise. Adding recordings from the microphone repairs speech, but music and noise are still often wrong, at a small cost on the public test set. Three training seeds gave 30 to 33 correct out of 45. The microphone test clips were looked at while we chose what data to add, so this is not a fully independent test. The conclusion is that the high accuracy above holds for audio like the training data, and not for any recording.
+
 # 8. TASK 6: TESTING UNDER NOISE AND FADING
 ## Aim
 To measure accuracy under AWGN, Rayleigh and Nakagami-m conditions at several signal-to-noise ratios, and to improve it.
@@ -407,11 +419,12 @@ The same faded speech clip is labelled noise by the clean-trained network and sp
 | evaluate | python rehan/evaluate.py |
 | robustness tests | python shammas/run_robustness.py |
 | classify a file | python demo/classify_wav.py my_file.wav |
+| classify a laptop microphone recording | python demo/classify_wav.py --mic my_file.wav |
 
 The datasets and feature files are kept outside the source code because of their size.
 
 # 10. LIMITATIONS AND FUTURE WORK
-- Each class comes from a different dataset, so the network may partly learn recording conditions rather than speech, music and noise themselves. Accuracy on recordings from other sources is likely to be lower, and this was not measured.
+- Each class comes from a different dataset, so the network may partly learn recording conditions rather than speech, music and noise themselves. In our microphone test the accuracy was far lower, and adding recordings from that microphone only partly repaired it (Section 7).
 - The noise class is the smallest.
 - Band statistics ignore the order of frames. A network that keeps it, such as the convolutional one, is more accurate on clean audio.
 - The fading model is a simple block model without Doppler or delay spread, and each condition was run with one random seed.
@@ -420,7 +433,7 @@ The datasets and feature files are kept outside the source code because of their
 Future work would test on independently recorded audio, add real environmental noise in training, compare the convolutional network under the same channels and average results over several seeds.
 
 # 11. CONCLUSION
-A complete chain from raw audio to a decision between speech, music and noise was built and tested. Recordings from three public datasets were filtered, cut into 2987 clips and split by recording. Each clip is described by a log-mel spectrogram, and a network of 4227 parameters working on band statistics reaches 97.8% accuracy on unseen clean clips. Autocorrelation and normalised cross-correlation were more robust pitch detectors than the cepstrum, and the phase vocoder shifted pitch without changing duration. The most important result is from the noise tests: a network trained only on clean audio fails at 10 dB, while the same network trained with channel-affected clips stays above 95% at 10 dB on AWGN and Rayleigh channels.
+A complete chain from raw audio to a decision between speech, music and noise was built and tested. Recordings from three public datasets were filtered, cut into 2987 clips and split by recording. Each clip is described by a log-mel spectrogram, and a network of 4227 parameters working on band statistics reaches 97.8% accuracy on unseen clean clips. It does not carry over to our own laptop microphone without training data from that microphone, and even then music remains weak. Autocorrelation and normalised cross-correlation were more robust pitch detectors than the cepstrum, and the phase vocoder shifted pitch without changing duration. The most important result is from the noise tests: a network trained only on clean audio fails at 10 dB, while the same network trained with channel-affected clips stays above 95% at 10 dB on AWGN and Rayleigh channels.
 
 # REFERENCES
 1. S. B. Davis and P. Mermelstein, "Comparison of parametric representations for monosyllabic word recognition in continuously spoken sentences," IEEE Trans. Acoust., Speech, Signal Process., vol. 28, no. 4, 1980.

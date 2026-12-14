@@ -1,4 +1,4 @@
-"""Classify your own audio. Usage: python demo/classify_wav.py file1.wav [file2.wav ...]"""
+"""Classify your own audio. Usage: python demo/classify_wav.py [--mic] file1.wav [file2.wav ...]"""
 import os, sys
 import numpy as np
 from scipy.io import wavfile
@@ -23,7 +23,10 @@ def read(path):
 
 
 def main(paths):
-    for path in paths:
+    global MODEL
+    if '--mic' in paths:   # model that also learned our own microphone
+        MODEL = os.path.join(ROOT, 'models', 'mlp_model_mic.pt')
+    for path in (p for p in paths if p != '--mic'):
         x, fs = read(path)
         step = 2 * fs
         parts = [x[i:i + step] for i in range(0, max(len(x) - step // 2, 1), step)]
