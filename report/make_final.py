@@ -290,7 +290,7 @@ def build():
             style = 'List Bullet' if line.startswith('- ') else 'List Number'
             p = doc.add_paragraph(style=style); p.paragraph_format.space_after = Pt(3 if style == 'List Bullet' else 0)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            rich(p, line.split(' ', 1)[1], 11.5 if style == 'List Bullet' else 10.5)
+            rich(p, line.split(' ', 1)[1], 11.5 if style == 'List Bullet' else 10)
         else:
             para(line, keep=line.endswith(':'))
     out = os.path.join(HERE, 'final', 'SNS_report.docx')
