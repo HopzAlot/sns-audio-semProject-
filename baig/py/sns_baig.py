@@ -1,6 +1,8 @@
 """Preprocessing, features and augmentation."""
 from __future__ import annotations
+import math
 import numpy as np
+from scipy.signal import butter, filtfilt, resample_poly
 
 # ---- shared config --------------------------
 FS       = 16000
@@ -146,42 +148,18 @@ def preprocess(x: np.ndarray, fs_in: int, fs: int = FS) -> np.ndarray:
 
 
 def _resample_poly(x: np.ndarray, dst: int, src: int) -> np.ndarray:
-    """Resample x from `src` Hz to `dst` Hz with a proper anti-alias filter."""
+    """Polyphase resampling with an anti-alias low-pass."""
     x = np.asarray(x, dtype=np.float64)
     if dst == src:
         return x
-    try:
-        from scipy.signal import resample_poly
-        import math
-        g = math.gcd(dst, src)
-        return resample_poly(x, dst // g, src // g)
-    except Exception:
-        import math
-        g = math.gcd(dst, src)
-        L, G = dst // g, src // g
-        # crude polyphase: upsample by L, downsample by G, light LPF
-        x2 = np.kron(x, np.ones(L))
-        n_tap = 2 * L * G + 1
-        n = np.arange(n_tap)
-        a = (n_tap - 1) / 2.0
-        h = np.sinc(2.0 * (1.0 / max(L, G)) * (n - a)) * np.hanning(n_tap)
-        h = h / np.sum(h) * max(L, G)
-        x2 = np.convolve(x2, h, mode='same')
-        return x2[::G]
+    g = math.gcd(dst, src)
+    return resample_poly(x, dst // g, src // g)
 
 
 def _bandpass(x: np.ndarray, fs: int, lo: float, hi: float, order: int) -> np.ndarray:
-    """4th-order Butterworth band-pass, forward+backward (zero phase)."""
-    try:
-        from scipy.signal import butter, filtfilt
-        b, a = butter(order, [lo, hi], btype='bandpass', fs=fs)
-        return filtfilt(b, a, x)
-    except Exception:
-        from scipy.signal import firwin, lfilter, lfiltfilt
-        n_tap = 511
-        b = firwin(n_tap, [lo, hi], btype='bandpass', fs=fs, window='hamming')
-        y = lfiltfilt(b, [1.0], x)
-        return y
+    """Butterworth band-pass, run forwards and backwards (zero phase)."""
+    b, a = butter(order, [lo, hi], btype='bandpass', fs=fs)
+    return filtfilt(b, a, x)
 
 
 def preprocess_full(x: np.ndarray, fs_in: int, fs: int = FS) -> np.ndarray:

@@ -1,134 +1,303 @@
-"""Build report/final/SNS_report.docx from the three section files."""
-import os, re
-import pypandoc, docx
-from docx.oxml.ns import qn
+"""Build report/final/SNS_report.docx from content.md, in the lab report template."""
+import ast, csv, os, re, tempfile, textwrap
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import pandas as pd
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
-from docx.shared import Inches
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def sections(name):
-    """{number or title: body} for each '## ' block of a section file."""
-    text = open(os.path.join(HERE, name), encoding='utf-8').read()
-    out = {}
-    for block in re.split(r'^## ', text, flags=re.M)[1:]:
-        title, body = block.split('\n', 1)
-        key = re.match(r'(\d+)\.\s*(.*)', title)
-        out[int(key[1])] = (key[2], re.sub(r'^---\s*$', '', body, flags=re.M).strip())
-    return out
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+NAVY = RGBColor(0x1F, 0x38, 0x64)
+TMP = tempfile.mkdtemp()
+doc = Document()
+count = {'fig': 0, 'eq': 0}
 
 
-B, R, S = sections('baig_section.md'), sections('rehan_section.md'), sections('shammas_section.md')
-BREAK = '\n```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```\n'
+def el(tag, **attrs):
+    e = OxmlElement(tag)
+    for k, v in attrs.items():
+        e.set(qn('w:' + k), str(v))
+    return e
 
 
-def sub(number, title, body):
-    body = re.sub(r'^### [\d.]+\s*', '#### ', body, flags=re.M)
-    body = re.sub(r'^### ', '#### ', body, flags=re.M)
-    return f'\n## {number} {title}\n\n{body}\n'
+def para(text='', size=11.5, bold=False, italic=False, align='justify', color=None, font=None, after=5, before=0, keep=False):
+    p = doc.add_paragraph()
+    p.alignment = {'justify': WD_ALIGN_PARAGRAPH.JUSTIFY, 'center': WD_ALIGN_PARAGRAPH.CENTER,
+                   'left': WD_ALIGN_PARAGRAPH.LEFT}[align]
+    f = p.paragraph_format
+    f.space_after, f.space_before, f.keep_with_next = Pt(after), Pt(before), keep
+    rich(p, text, size, bold, italic, color, font)
+    return p
 
 
-def chapter(title, parts):
-    n = chapter.n = chapter.n + 1
-    TITLES.append(f'{n}. {title}')
-    return f'\n# {n}. {title}\n' + ''.join(sub(f'{n}.{i}', t, b) for i, (t, b) in enumerate(parts, 1))
+def rich(p, text, size, bold=False, italic=False, color=None, font=None):
+    for i, part in enumerate(text.split('**')):
+        if not part:
+            continue
+        r = p.add_run(part)
+        r.bold, r.italic, r.font.size = bold or bool(i % 2), italic, Pt(size)
+        if color is not None:
+            r.font.color.rgb = color
+        if font:
+            r.font.name = font
+            r._r.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), font)
 
 
-chapter.n = 1
-TITLES = ['1. Introduction']
-white = R[9][1]
-white_table = '''Before the channel models were built, a simpler test added white noise to the recording before preprocessing. It compares the clean-trained model with one that also saw each training clip with white noise at 0 to 20 dB SNR.
+def borders(table, color='000000', inside=True):
+    b = el('w:tblBorders')
+    for side in ('top', 'left', 'bottom', 'right') + (('insideH', 'insideV') if inside else ()):
+        b.append(el('w:' + side, val='single', sz=4, color=color))
+    table._tbl.tblPr.append(b)
 
-| Test SNR | Trained on clean clips | Trained on clean and noisy clips |
-|---|---|---|
-| no added noise | 97.8% | 98.2% |
-| 30 dB | 98.0% | 98.5% |
-| 20 dB | 96.9% | 98.7% |
-| 10 dB | 35.2% | 97.8% |
-| 0 dB | 15.6% | 90.3% |'''
 
-body = [
-    chapter('Literature Review', [('Audio structure, pitch and mel-frequency coefficients', B[1][1])]),
-    chapter('Data Collection, Preprocessing and Features', [('Dataset', B[2][1]), ('Preprocessing', B[3][1]),
-                                                            ('Feature extraction and augmentation', B[4][1]), ('Figures', B[5][1])]),
-    chapter('Pitch Detection and Pitch Shifting', [S[1], S[2]]),
-    chapter('Classification', [R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[10]]),
-    chapter('Testing under Noise and Fading', [S[3], S[4], ('White-noise training experiment', white_table)]),
-    chapter('Demonstration', [S[5]]),
-    chapter('Conclusion and Future Work', [('Summary', S[6][1])]),
-]
-refs = [
-    'S. B. Davis and P. Mermelstein, "Comparison of parametric representations for monosyllabic word recognition in continuously spoken sentences," IEEE Trans. Acoust., Speech, Signal Process., vol. 28, no. 4, 1980.',
-    'L. R. Rabiner, "On the use of autocorrelation analysis for pitch detection," IEEE Trans. Acoust., Speech, Signal Process., vol. 25, no. 1, 1977.',
-    'A. M. Noll, "Cepstrum pitch determination," J. Acoust. Soc. Am., vol. 41, no. 2, 1967.',
-    'J. L. Flanagan and R. M. Golden, "Phase vocoder," Bell Syst. Tech. J., vol. 45, 1966.',
-    'E. Scheirer and M. Slaney, "Construction and evaluation of a robust multifeature speech/music discriminator," Proc. ICASSP, 1997.',
-    'G. Tzanetakis and P. Cook, "Musical genre classification of audio signals," IEEE Trans. Speech Audio Process., vol. 10, no. 5, 2002.',
-    'J. Salamon, C. Jacoby and J. P. Bello, "A dataset and taxonomy for urban sound research," Proc. ACM Multimedia, 2014.',
-    'V. Panayotov, G. Chen, D. Povey and S. Khudanpur, "LibriSpeech: an ASR corpus based on public domain audio books," Proc. ICASSP, 2015.',
-    'M. Nakagami, "The m-distribution: a general formula of intensity distribution of rapid fading," in Statistical Methods in Radio Wave Propagation, 1960.',
-    'A. V. Oppenheim and A. S. Willsky, Signals and Systems, 2nd ed., Prentice Hall.',
-]
-TITLES += ['References', 'Appendix: Source Code']
+def widths(table, inches):
+    table.autofit = False
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for col, w in zip(table._tbl.tblGrid.findall(qn('w:gridCol')), inches):
+        col.set(qn('w:w'), str(int(w * 1440)))
+    for row in table.rows:
+        row._tr.get_or_add_trPr().append(el('w:cantSplit'))
+        for cell, w in zip(row.cells, inches):
+            cell.width = Inches(w)
 
-front = '''---
-title: "Audio Classification: Speech, Music and Noise"
-subtitle: "Signals and Systems Lab, Semester Project, Fall 2026"
-author:
-  - "NUST College of Electrical and Mechanical Engineering, 46-CE"
-  - "Rehan Saqib (Reg. No. ________)"
-  - "Abdullah Baig (Reg. No. ________)"
-  - "Shammas Nasir (Reg. No. ________)"
-date: "15 December 2026"
----
-''' + BREAK + '''
-# Abstract
 
-We built a system that labels a 2 s audio clip as speech, music or noise. Recordings from LibriSpeech, GTZAN and UrbanSound8K are resampled, band-pass filtered and turned into 64-band log-mel spectrograms. A small neural network on the mean and standard deviation of each mel band reaches 97.8% accuracy on 455 unseen clean clips. A network trained only on clean audio fails at 10 dB signal-to-noise ratio. Training on clips passed through AWGN, Rayleigh and Nakagami-m channels keeps the clean accuracy and gives about 90% to 97% at 10 dB across the channels tested. We also compare three pitch detectors and two pitch-shifting methods.
+def fill(cell, text, size=10.5, bold=False, align='left', color=None, font=None):
+    p = cell.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER if align == 'center' else WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.space_after = Pt(0)
+    rich(p, text, size, bold, color=color, font=font)
 
-# Contents
 
-''' + '\n\n'.join(TITLES) + BREAK + '''
-# 1. Introduction
+def grid(rows):
+    n = len(rows[0])
+    t = doc.add_table(rows=len(rows), cols=n)
+    borders(t)
+    longest = [min(max(len(r[j]) for r in rows), 45) + 4 for j in range(n)]
+    floor = 6.5 / n * 0.55
+    w = [max(6.5 * x / sum(longest), floor) for x in longest]
+    widths(t, [x * 6.5 / sum(w) for x in w])
+    for i, row in enumerate(rows):
+        for j, c in enumerate(row):
+            fill(t.cell(i, j), c, 10 if n > 4 else 10.5, i == 0)
+            if i == 0:
+                t.cell(i, j)._tc.get_or_add_tcPr().append(el('w:shd', val='clear', fill='D9D9D9'))
+            if i < len(rows) - 1 and len(rows) < 16:
+                t.cell(i, j).paragraphs[0].paragraph_format.keep_with_next = True
+    t.rows[0]._tr.get_or_add_trPr().append(el('w:tblHeader'))
+    para(after=2)
 
-The task is to separate speech, music and noise using signal processing and a neural network, and to test how the system behaves under noise. The report follows the order of the processing chain: literature, data and features, pitch analysis, classification, testing under noise and fading, and demonstration. All code is written in Python.
-'''
-appendix = '''
-# Appendix: Source Code
 
-The full source code is submitted as a zip file.
+def image(path, max_w=6.3, max_h=7.2):
+    from PIL import Image
+    w, h = Image.open(path).size
+    width = min(max_w, max_h * w / h)
+    p = para(align='center', after=2, keep=True)
+    p.add_run().add_picture(path, width=Inches(width))
 
-| File | Purpose |
-|---|---|
-| baig/py/sns_baig.py | preprocessing, features, augmentation |
-| baig/py/make_dataset.py, build_features.py | clips, splits and feature files |
-| shammas/detect_pitch.py, shift_pitch.py | pitch detection and shifting |
-| shammas/apply_channel.py, run_robustness.py | channel models and testing |
-| rehan/train.py, evaluate.py, classify.py | classifier |
-| demo/classify_wav.py, shammas/run_demo.py | demonstration |
-'''
-md = front + ''.join(body) + '\n# References\n\n' + '\n'.join(f'{i}. {r}' for i, r in enumerate(refs, 1)) + '\n' + appendix
-md = re.sub(r'(!\[[^\]]*\]\([^)]*\))', r'\1{width=6in}', md)
-out = os.path.join(HERE, 'final', 'SNS_report.docx')
-os.makedirs(os.path.dirname(out), exist_ok=True)
-pypandoc.convert_text(md, 'docx', format='markdown+lists_without_preceding_blankline', outputfile=out, extra_args=['--resource-path', HERE])
 
-d = docx.Document(out)
-for t in d.tables:
-    borders = OxmlElement('w:tblBorders')
-    for side in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
-        e = OxmlElement(f'w:{side}')
-        e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '4')
-        borders.append(e)
-    t._tbl.tblPr.append(borders)
-    if len(t.columns) == 7:          # robustness table
-        widths = [1.6] + [0.8] * 6
-        t.autofit = False
-        for col, width in zip(t._tbl.tblGrid.findall(qn('w:gridCol')), widths):
-            col.set(qn('w:w'), str(int(width * 1440)))
-        for row in t.rows:
-            for cell, width in zip(row.cells, widths):
-                cell.width = Inches(width)
-d.save(out)
-print('wrote', out)
+def figure(path, caption, max_w=6.3):
+    count['fig'] += 1
+    if 'confusion' in path:
+        max_w = 3.9
+    image(os.path.join(ROOT, path), max_w)
+    para(f"Fig {count['fig']}: {caption}", 10.5, italic=True, align='center', after=10)
+
+
+def equation(tex):
+    count['eq'] += 1
+    path = os.path.join(TMP, f"eq{count['eq']}.png")
+    fig = plt.figure(figsize=(0.01, 0.01))
+    fig.text(0, 0, f'${tex}$', fontsize=13)
+    fig.savefig(path, dpi=250, bbox_inches='tight', pad_inches=0.03)
+    plt.close(fig)
+    from PIL import Image
+    p = para(align='center', after=6)
+    p.add_run().add_picture(path, width=Inches(Image.open(path).size[0] / 250 * 0.92))
+
+
+def diagram():
+    steps = [['Audio\nrecording', 'Mono, 16 kHz\nband-pass, 2 s', 'Log-mel\n64 x 198', 'Band mean\nand std (128)'],
+             ['Speech / music\n/ noise', 'Softmax\n3 probabilities', 'Hidden layer\n32 units, ReLU', 'Standardise']]
+    fig, ax = plt.subplots(figsize=(9, 2.8)); ax.set(xlim=(0, 8.4), ylim=(0, 2.6)); ax.axis('off')
+    for row, y in enumerate([1.9, 0.5]):
+        for i, label in enumerate(steps[row]):
+            ax.text(1.0 + 2.13 * i, y, label, ha='center', va='center', fontsize=10,
+                    bbox=dict(boxstyle='round,pad=0.6', fc='#EAF0FA', ec='#1F3864'))
+    arrow = dict(arrowstyle='->', color='#1F3864', lw=1.5)
+    for i in range(3):
+        a, b = 1.0 + 2.13 * i + 0.72, 1.0 + 2.13 * (i + 1) - 0.72
+        ax.annotate('', xy=(b, 1.9), xytext=(a, 1.9), arrowprops=arrow)
+        ax.annotate('', xy=(a, 0.5), xytext=(b, 0.5), arrowprops=arrow)
+    ax.annotate('', xy=(7.39, 0.9), xytext=(7.39, 1.5), arrowprops=arrow)
+    path = os.path.join(TMP, 'diagram.png'); fig.savefig(path, dpi=200, bbox_inches='tight'); plt.close(fig)
+    count['fig'] += 1
+    image(path)
+    para(f"Fig {count['fig']}: Processing chain of the classifier", 10.5, italic=True, align='center', after=10)
+
+
+def code(path, names):
+    src = open(os.path.join(ROOT, path), encoding='utf-8').read()
+    nodes = {n.name: n for n in ast.parse(src).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    lines = src.split('\n')
+    text = '\n\n'.join('\n'.join(lines[nodes[n].lineno - 1:nodes[n].end_lineno]) for n in names)
+    para(f'**{path}**', 10.5, align='left', after=2, keep=True)
+    t = doc.add_table(rows=1, cols=1)
+    borders(t, '808080', inside=False)
+    t.autofit = False; t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t._tbl.tblGrid.findall(qn('w:gridCol'))[0].set(qn('w:w'), str(int(6.5 * 1440)))
+    cell = t.cell(0, 0); cell.width = Inches(6.5)
+    cell._tc.get_or_add_tcPr().append(el('w:shd', val='clear', fill='F2F2F2'))
+    fill(cell, '', font='Courier New')
+    r = cell.paragraphs[0].add_run(text); r.font.name = 'Courier New'; r.font.size = Pt(8)
+    para(after=2)
+
+
+def pitch_table():
+    d = pd.read_csv(os.path.join(ROOT, 'results/shammas/pitch_error_table.csv'))
+    g = d.groupby(['snr_db', 'method'])[['gpe_pct', 'mae_hz']].mean()
+    rows = [['SNR', 'Autocorr. error', 'Cepstrum error', 'NCF error', 'Autocorr. MAE (Hz)', 'Cepstrum MAE (Hz)', 'NCF MAE (Hz)']]
+    for snr in sorted(d.snr_db.unique(), reverse=True):
+        label = 'clean' if snr == float('inf') else f'{snr:g} dB'
+        rows.append([label] + [f"{g.loc[(snr, m)].gpe_pct:.1f}%" for m in ('autocorr', 'cepstrum', 'ncf')]
+                    + [f"{g.loc[(snr, m)].mae_hz:.2f}" for m in ('autocorr', 'cepstrum', 'ncf')])
+    grid(rows)
+
+
+def robust_table():
+    d = pd.read_csv(os.path.join(ROOT, 'results/shammas/robust_results.csv'))
+    snrs = [float('inf'), 20, 10, 5, 0, -5]
+    for model, title in [('mlp_model', 'Clean-trained network'), ('mlp_model_channel', 'Channel-trained network')]:
+        para(f'**{title}: test accuracy**', align='left', after=3, keep=True)
+        rows = [['Channel', 'no noise', '20 dB', '10 dB', '5 dB', '0 dB', '−5 dB']]
+        for ch in d.channel.unique():
+            x = d[(d.model == model) & (d.channel == ch)].set_index('snr_db')
+            rows.append([ch] + [f'{100 * x.acc[s]:.1f}%' for s in snrs])
+        grid(rows)
+
+
+def noise_table():
+    rows = [['Test SNR', 'Clean-trained', 'Noise-trained']]
+    for r in csv.DictReader(open(os.path.join(ROOT, 'results/rehan/noise_test.csv'))):
+        label = 'no added noise' if r['snr_db'] == 'clean' else r['snr_db'] + ' dB'
+        rows.append([label] + [f"{100 * float(r[k]):.1f}%" for k in ('clean_trained', 'noise_trained')])
+    grid(rows)
+
+
+def metrics(path):
+    d = pd.read_csv(os.path.join(ROOT, path), index_col=0)
+    rows = [['Class', 'Precision', 'Recall', 'F1', 'Test clips']]
+    for c in ('speech', 'music', 'noise'):
+        x = d.loc[c]
+        rows.append([c, f"{x['precision']:.3f}", f"{x['recall']:.3f}", f"{x['f1-score']:.3f}", f"{x['support']:.0f}"])
+    grid(rows)
+
+
+def rule(paragraph, side, size):
+    b = el('w:pBdr'); b.append(el('w:' + side, val='single', sz=size, color='1F3864', space=4))
+    paragraph._p.get_or_add_pPr().append(b)
+
+
+def cover():
+    t = doc.add_table(rows=1, cols=3); borders(t, '1F3864', inside=False); widths(t, [1.2, 4.1, 1.2])
+    for i, logo in [(0, 'nust'), (2, 'ceme')]:
+        p = t.cell(0, i).paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.add_run().add_picture(os.path.join(HERE, 'assets', logo + '.png'), width=Inches(0.85))
+    cell = t.cell(0, 1)
+    fill(cell, 'National University of Sciences\nand Technology (NUST)', 10, True, 'center', NAVY, 'Calibri')
+    p = cell.add_paragraph('\nCollege of Electrical & Mechanical\nEngineering (CEME)'); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for r in p.runs:
+        r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(9), True, 'Calibri', NAVY
+    para(after=24)
+    para('DEPARTMENT OF COMPUTER AND SOFTWARE ENGINEERING', 12, True, align='center', font='Calibri', after=3)
+    para('SIGNALS & SYSTEMS', 13, True, align='center', after=3)
+    para('DE-46-CE, Semester 5', 12, align='center', font='Calibri', after=3)
+    para('Fall 2026', 12, align='center', font='Calibri', after=3)
+    para('Instructor(s)-in-charge: Engg. Mudassir Hussain', 12, True, align='center', after=30)
+    para('Submitted by:', 12, True, align='center', color=NAVY, font='Calibri')
+    t = doc.add_table(rows=3, cols=3); borders(t); widths(t, [2.45, 2.0, 1.55])
+    for i, row in enumerate([('Shammas Nasir', '519469', 'B'), ('Rehan Saqib', '514082', 'B'), ('Abdullah Baig', '503508', 'B')]):
+        for j, v in enumerate(row):
+            fill(t.cell(i, j), v, 12, True, 'center')
+    rule(para(after=18, before=40), 'bottom', 16)
+    rule(para('Semester Project', 14, align='center', color=NAVY, font='Calibri', after=16), 'bottom', 6)
+    para('Audio Classification: Speech, Music and Noise', 13, True, align='center', font='Calibri', before=8)
+    para('Submission date: 15 December 2026', 11, align='center', font='Calibri')
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+
+def page_setup():
+    s = doc.sections[0]
+    s.page_width, s.page_height = Inches(8.5), Inches(11)
+    s.left_margin = s.right_margin = Inches(1)
+    s.top_margin = s.bottom_margin = Inches(0.9)
+    b = el('w:pgBorders', offsetFrom='page')
+    for side in ('top', 'left', 'bottom', 'right'):
+        b.append(el('w:' + side, val='single', sz=8, space=24, color='1F3864'))
+    s._sectPr.insert_element_before(b, 'w:lnNumType', 'w:pgNumType', 'w:cols', 'w:formProt', 'w:vAlign',
+                                    'w:noEndnote', 'w:titlePg', 'w:textDirection', 'w:bidi', 'w:rtlGutter', 'w:docGrid')
+    normal = doc.styles['Normal']
+    normal.font.name = 'Times New Roman'; normal.font.size = Pt(11.5)
+    foot = s.footer.paragraphs[0]; foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    field = el('w:fldSimple', instr='PAGE'); foot._p.append(field)
+
+
+def heading(level, text):
+    style = doc.styles[f'Heading {level}']
+    style.font.name = 'Times New Roman'
+    rf = style.element.rPr.rFonts
+    for a in ('asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme'):
+        rf.attrib.pop(qn('w:' + a), None)
+    style.font.size = Pt({1: 13, 2: 12}[level]); style.font.color.rgb = RGBColor(0, 0, 0)
+    p = doc.add_heading(text, level)
+    p.paragraph_format.space_before = Pt(14 if level == 1 else 8)
+    p.paragraph_format.space_after = Pt(6)
+
+
+def build():
+    page_setup(); cover()
+    rows, first = [], True
+    for line in open(os.path.join(HERE, 'content.md'), encoding='utf-8').read().split('\n') + ['']:
+        if line.startswith('|'):
+            if not set(line) <= set('|-'):
+                rows.append([c.strip() for c in line.strip('|').split('|')])
+            continue
+        if rows:
+            grid(rows); rows = []
+        m = re.match(r'\{\{(\w+)(?::\s*(.*))?\}\}$', line)
+        if not line:
+            continue
+        elif m:
+            kind, arg = m[1], m[2]
+            if kind == 'eq':
+                equation(arg.strip())
+            elif kind == 'fig':
+                figure(*[a.strip() for a in arg.split('|')])
+            elif kind == 'code':
+                path, names = arg.split(' : ')
+                code(path.strip(), [n.strip() for n in names.split(',')])
+            elif kind == 'metrics':
+                metrics(arg.strip())
+            else:
+                {'diagram': diagram, 'pitchtable': pitch_table, 'robusttable': robust_table, 'noisetable': noise_table}[kind]()
+        elif line.startswith('# '):
+            heading(1, line[2:])
+        elif line.startswith('## '):
+            heading(2, line[3:])
+        elif line.startswith('- ') or re.match(r'\d+\. ', line):
+            style = 'List Bullet' if line.startswith('- ') else 'List Number'
+            p = doc.add_paragraph(style=style); p.paragraph_format.space_after = Pt(3)
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            rich(p, line.split(' ', 1)[1], 11.5)
+        else:
+            para(line, keep=line.endswith(':'))
+    out = os.path.join(HERE, 'final', 'SNS_report.docx')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    doc.save(out)
+    print(f"wrote {out}: {count['fig']} figures")
+
+
+if __name__ == '__main__':
+    build()
