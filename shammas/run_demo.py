@@ -1,5 +1,5 @@
 """run_demo.py - demo: 6 clips, clean vs Rayleigh 5 dB (Shammas).
-Usage: python shammas/run_demo.py [--model models/mlp_model.pt] [--snr 5] [--play]"""
+Usage: python shammas/run_demo.py [--model models/mlp_model_channel.pt] [--snr 5] [--play]"""
 import os, sys, glob, wave, argparse, tempfile
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -14,7 +14,7 @@ from classify import predict
 
 CLASSES = ['speech', 'music', 'noise']
 ap = argparse.ArgumentParser()
-ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'mlp_model.pt'))
+ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'mlp_model_channel.pt'))
 ap.add_argument('--snr', type=float, default=5.0)
 ap.add_argument('--play', action='store_true', help='play audio (Windows)')
 a = ap.parse_args()

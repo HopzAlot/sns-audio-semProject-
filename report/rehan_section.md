@@ -42,7 +42,7 @@ A multilayer perceptron (MLP) with one hidden layer.
 | Stopping | early stopping on validation loss, patience 20, at most 200 epochs |
 | Random seed | 0 |
 
-The 2,989 original clips come from 837 recordings. Every recording belongs to only one split, so the test set contains no other pieces of a training recording. Training stopped at epoch 38 and the saved model is the one with the lowest validation loss.
+The 2,987 original clips come from 837 recordings. Every recording belongs to only one split, so the test set contains no other pieces of a training recording. Training stopped at epoch 38 and the saved model is the one with the lowest validation loss.
 
 Overfitting means the model fits the training clips better than new ones. It is visible when training loss keeps falling while validation loss stops falling or rises. Early stopping and dropout limit it.
 
@@ -90,7 +90,7 @@ Each test clip was passed through a channel before feature extraction. Two model
 | Rayleigh | 0 dB | 15.6% | 89.5% |
 | Nakagami m = 0.5 | 20 dB | 94.1% | 90.8% |
 | Nakagami m = 0.5 | 10 dB | 25.1% | 89.7% |
-| Nakagami m = 0.5 | 0 dB | 15.6% | 86.2% |
+| Nakagami m = 0.5 | 0 dB | 15.6% | 86.4% |
 
 The clean-trained model fails at 10 dB and below: added noise raises the quiet mel bands, so speech and music look like the noise class, and the accuracy falls to the share of noise clips in the test set (15.6%). Training on channel-affected clips largely removes this failure while keeping the clean accuracy. At 20 dB with fading it can be slightly lower than the clean-trained model.
 

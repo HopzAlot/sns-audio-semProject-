@@ -44,15 +44,15 @@ All sources are distributed via public HuggingFace mirrors; source recordings ar
 ### 2.2 Recording-Level Splitting (Avoiding Data Leakage)
 A critical flaw in audio classification is splitting clips from the *same* long recording across train and test sets (causing the model to memorise speaker/background acoustic signatures rather than generalising). In our pipeline, **recordings are assigned whole** to splits in a strict **70% train / 15% validation / 15% test** ratio.
 
-The resulting dataset (2,989 clips of 2.0 s @ 16 kHz, 32,000 samples each, from 837 source recordings):
+The resulting dataset (2,987 clips of 2.0 s @ 16 kHz, 32,000 samples each, from 837 source recordings):
 
 | Split | Speech | Music | Noise | Total |
 |---|---|---|---|---|
-| train | 1,001 | 735 | 368 | 2,104 |
+| train | 1,001 | 733 | 368 | 2,102 |
 | val   | 208   | 150 | 72  | 430   |
 | test  | 219   | 165 | 71  | 455   |
 
-The noise class is the smallest: the UrbanSound8K noise subset available via the public mirror contains only ~344 valid clips after excluding `street_music`/`children_playing`, an inherent source limitation (noted for the viva). Training-set augmentation (§4.3) doubles the effective noise examples, so the network sees a balanced training stream.
+The noise class is the smallest: the UrbanSound8K noise subset available via the public mirror contains only ~344 valid clips after excluding `street_music`/`children_playing`, an inherent source limitation. Augmentation doubles the training examples of every class but does not balance them, so the training loss weights each class by the inverse of its count.
 
 ---
 
@@ -76,7 +76,7 @@ For baseline analysis and comparison, each clip is summarized into a 45-dimensio
 - **MFCC Statistics:** Mean and standard deviation of the 13 MFCC coefficients (26 features) + mean of the 13 delta-MFCCs (13 features). Total: $6 + 26 + 13 = 45$ features.
 
 ### 4.2 Log-Mel Spectrograms ($X \in \mathbb{R}^{64 \times 198 \times 1 \times N}$)
-The primary input to Rehan's MLP classifier is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without language-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
+The primary input to the classifier is the 64-band log-mel spectrogram computed with a 25 ms Hamming window (400 samples) and 10 ms hop (160 samples), yielding 198 time frames. Saved as single-precision matrices in `-v7` `.mat` files without language-specific objects, ensuring seamless cross-language loading via `scipy.io.loadmat`.
 
 ### 4.3 Data Augmentation (Training Split Only)
 To prevent overfitting, the training split is augmented with 1 copy per clip using randomized transformations:
@@ -88,8 +88,16 @@ To prevent overfitting, the training split is augmented with 1 copy per clip usi
 
 ---
 
-## 5. Summary Figures Generated
-- `results/baig/filters_lp.png`, `filters_hp.png`, `filters_bp.png`: Magnitude and phase responses of the preprocessing Butterworth filters.
-- `results/baig/before_after_spec.png`: Spectrogram comparison showing removal of low-frequency rumble and high-frequency noise.
-- `results/baig/features_boxplots.png`: Per-class boxplots confirming statistical separation of ZCR, RMS, energy, and early MFCCs across speech, music, and noise.
-- `results/baig/examples_per_class.png`: Representative waveform, log-mel spectrogram, and MFCC heatmap for each class.
+## 5. Figures
+
+![Magnitude and phase of the band-pass filter. The signal is filtered forwards and backwards, so the applied phase is zero and the magnitude is squared](../results/baig/filters_bp.png)
+
+![Magnitude and phase of the low-pass filter](../results/baig/filters_lp.png)
+
+![Magnitude and phase of the high-pass filter](../results/baig/filters_hp.png)
+
+![A speech clip with added 25 Hz rumble and a 7.8 kHz tone, before and after band-pass filtering](../results/baig/before_after_spec.png)
+
+![One test clip of each class: waveform, log-mel spectrogram and MFCCs](../results/baig/examples_per_class.png)
+
+![Clip-level features by class, validation and test clips. In this dataset speech has the highest mean zero-crossing rate and the lowest RMS](../results/baig/features_boxplots.png)

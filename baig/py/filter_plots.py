@@ -1,100 +1,40 @@
-"""filter_plots.py - filter study figure (TASKS_Baig step 4)."""
-import argparse, os, sys
+"""Filter responses and a before/after spectrogram -> results/baig/."""
+import glob, os, sys, wave
 import numpy as np
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-sys.path.insert(0, HERE)
-import sns_baig
-from synthetic_audio import gen_clip
-
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from scipy.signal import butter, freqz, filtfilt
 
-FS = sns_baig.FS
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, 'results', 'baig')
+FS = 16000
+os.makedirs(OUT, exist_ok=True)
 
+FILTERS = {'lp': ('Low-pass 7.5 kHz', butter(4, 7500, 'low', fs=FS)),
+           'hp': ('High-pass 50 Hz', butter(4, 50, 'high', fs=FS)),
+           'bp': ('Band-pass 50 Hz - 7.5 kHz', butter(4, [50, 7500], 'bandpass', fs=FS))}
 
-def magnitude_phase_plot(b, a, title, out):
-    W = np.linspace(0, FS / 2, 4096)
-    H = 1.0
-    if b is not None:
-        H = freqz(b, a, worN=4096, fs=FS)[0]
-    W = np.linspace(0, FS / 2, len(H))
-    fig, ax = plt.subplots(1, 2, figsize=(9, 3.2))
-    ax[0].plot(W, 20 * np.log10(np.abs(H) + 1e-12))
-    ax[0].axhline(-3, color='k', lw=0.5, ls=':')
-    for fc in (50, 7500):
-        ax[0].axvline(fc, color='r', lw=0.5, ls='--',
-                      label=f'{fc} Hz')
-    ax[0].set(xlabel='Hz', ylabel='dB', title=title + ' - magnitude',
-              xlim=(0, 10000), ylim=(-100, 5))
-    ax[0].grid(True, alpha=0.4); ax[0].legend()
-    ph = np.angle(H)
-    ax[1].plot(W, np.degrees(ph))
-    ax[1].set(xlabel='Hz', ylabel='deg', title='Phase',
-              xlim=(0, 10000), ylim=(-180, 180))
-    ax[1].grid(True, alpha=0.4)
-    fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches='tight'); plt.close(fig)
-    print(f'  {out}')
+f = np.logspace(1, np.log10(FS / 2 - 1), 2000)
+for key, (title, (b, a)) in FILTERS.items():
+    _, H = freqz(b, a, worN=f, fs=FS)
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.5))
+    ax[0].semilogx(f, 20 * np.log10(np.abs(H) + 1e-9)); ax[0].set(ylim=(-80, 5), ylabel='dB', title=f'{title}: magnitude')
+    ax[1].semilogx(f, np.degrees(np.unwrap(np.angle(H)))); ax[1].set(ylabel='degrees', title='Phase (one pass)')
+    for x in ax:
+        x.set_xlabel('Hz'); x.grid(alpha=.3, which='both')
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f'filters_{key}.png'), dpi=150); plt.close(fig)
 
-
-def before_after_spec(x_raw, x_proc, out, sr):
-    # crude log-mel spec via the project's own function (after), and a plain
-    # STFT (before) so the contrast is visible.
-    def stft_spec(x, sr):
-        n = 512; hop = 256
-        frames = [x[i:i + n] * np.hanning(n)
-                  for i in range(0, len(x) - n + 1, hop)]
-        S = np.stack([np.abs(np.fft.rfft(f)) / n for f in frames])
-        return 20 * np.log10(S + 1e-6)
-    S_before = stft_spec(x_raw[:len(x_raw) % 256 + 512], sr)
-    S_after = stft_spec(x_proc[:len(x_proc) % 256 + 512], FS)
-    fig, ax = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
-    for a_, S, t in ((ax[0], S_before, 'Before (raw, ' + str(sr) + ' Hz)'),
-                     (ax[1], S_after, 'After band-pass 50-7.5 kHz + norm')):
-        im = a_.imshow(S, origin='lower', aspect='auto', cmap='magma',
-                       extent=[0, 1, 0, sr / 2], vmin=-60, vmax=0)
-        a_.set(xlabel='time (s)', title=t, ylabel='dB (ref max)')
-    fig.colorbar(im, ax=ax, orientation='horizontal', pad=0.05)
-    fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches='tight'); plt.close(fig)
-    print(f'  {out}')
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--root', default=ROOT)
-    ap.add_argument('--out', default=os.path.join(ROOT, 'results', 'baig'))
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-
-    W = FS / 2
-    b_lp, a_lp = butter(4, 7500 / W)
-    b_hp, a_hp = butter(4, 50 / W, btype='high')
-    b_bp, a_bp = butter(4, [50 / W, 7500 / W], btype='bandpass')
-
-    print('filter responses:')
-    magnitude_phase_plot(b_lp, a_lp, 'Low-pass 7.5 kHz, 4th-order Butterworth',
-                         os.path.join(a.out, 'filters_lp.png'))
-    magnitude_phase_plot(b_hp, a_hp, 'High-pass 50 Hz, 4th-order Butterworth',
-                         os.path.join(a.out, 'filters_hp.png'))
-    magnitude_phase_plot(b_bp, a_bp, 'Band-pass 50 Hz - 7.5 kHz, 4th-order Butterworth',
-                         os.path.join(a.out, 'filters_bp.png'))
-
-    # before/after on one noisy speech-like clip
-    rng = np.random.default_rng(0)
-    x = gen_clip('speech', rng)
-    # add a low rumble + high hiss to make the filter effect visible
-    t = np.arange(len(x)) / FS
-    x_raw = x + 0.03 * np.sin(2 * np.pi * 60 * t) + 0.005 * rng.standard_normal(len(x))
-    x_proc = sns_baig.preprocess_full(x_raw, FS)
-    before_after_spec(x_raw, x_proc,
-                      os.path.join(a.out, 'before_after_spec.png'), FS)
-    return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())
+path = sorted(glob.glob(os.path.join(ROOT, 'data', 'clips', 'test', 'speech', '*.wav')))[0]
+with wave.open(path) as w:
+    x = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
+t = np.arange(len(x)) / FS
+noisy = x + 0.3 * np.sin(2 * np.pi * 25 * t) + 0.05 * np.sin(2 * np.pi * 7800 * t)
+clean = filtfilt(*FILTERS['bp'][1], noisy)
+fig, ax = plt.subplots(2, 2, figsize=(10, 6), sharex=True)
+for row, (name, s) in enumerate([('Before', noisy), ('After band-pass', clean)]):
+    ax[row, 0].plot(t, s, lw=.5); ax[row, 0].set(ylim=(-1.1, 1.1), ylabel='amplitude', title=f'{name}: waveform')
+    ax[row, 1].specgram(s, NFFT=512, Fs=FS, noverlap=384, vmin=-110, vmax=-30)
+    ax[row, 1].set(ylabel='Hz', title=f'{name}: spectrogram')
+for x in ax[1]:
+    x.set_xlabel('time (s)')
+fig.tight_layout(); fig.savefig(os.path.join(OUT, 'before_after_spec.png'), dpi=150)
+print('wrote filter figures')

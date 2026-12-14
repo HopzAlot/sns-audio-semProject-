@@ -46,6 +46,13 @@ python rehan/classify.py --in specs.mat --out preds.csv [--model models/mlp_mode
 `specs.mat` needs `X` (64x198x1xN float32). `preds.csv` header: `idx,label,p_speech,p_music,p_noise`.
 From Python: `from classify import predict` returns the three probabilities per clip.
 
+### 5. Demo and report
+```bash
+python demo/classify_wav.py my_recording.wav ...      # any .wav file
+python shammas/run_demo.py --model models/mlp_model_channel.pt
+python report/make_final.py                           # report/final/SNS_report.docx
+```
+
 ## Team rules
 - Work on your own branch (`rehan`, `baig`, `shammas`); never commit straight to `main`.
 - Pull before you start working.

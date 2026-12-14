@@ -50,7 +50,7 @@ classify.predict(X, model_path)      -> N x 3 probabilities, X is (N,1,64,198)  
 
 ## 5. Data
 Noise: UrbanSound8K (without `street_music` and `children_playing`). Music: GTZAN. Speech: LibriSpeech.
-2,989 clips from 837 recordings, split 70/15/15 by recording. Data is on OneDrive (link in the group WhatsApp chat), not in git.
+2,987 clips from 837 recordings, split 70/15/15 by recording. Data is on OneDrive (link in the group WhatsApp chat), not in git.
 
 ## 6. Git rules
 1. Work on your own branch and touch only your own folders.
