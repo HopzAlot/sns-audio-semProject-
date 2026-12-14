@@ -288,7 +288,7 @@ def build():
             heading(2, line[3:])
         elif line.startswith('- ') or re.match(r'\d+\. ', line):
             style = 'List Bullet' if line.startswith('- ') else 'List Number'
-            p = doc.add_paragraph(style=style); p.paragraph_format.space_after = Pt(3)
+            p = doc.add_paragraph(style=style); p.paragraph_format.space_after = Pt(3 if style == 'List Bullet' else 0)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             rich(p, line.split(' ', 1)[1], 11.5 if style == 'List Bullet' else 10.5)
         else:
